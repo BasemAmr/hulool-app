@@ -10,6 +10,9 @@ import BaseModal from '@/shared/ui/layout/BaseModal';
 import Button from '@/shared/ui/primitives/Button';
 import Input from '@/shared/ui/primitives/Input';
 
+// Task type lacks assigned_employee_name; the list rows and GET /tasks/{id} both return it
+type TaskWithEmployee = Task & { assigned_employee_name?: string };
+
 interface ApprovalModalProps {
   task?: Task;
 }
@@ -38,11 +41,11 @@ const ApprovalModal: React.FC<ApprovalModalProps> = (componentProps) => {
   const storeProps = useModalStore((state) => state.props as any) || {};
 
   // Support task passed via React component props, storeProps.task, or storeProps directly
-  const initialTask: Task | null = componentProps?.task || storeProps?.task || (storeProps?.id ? storeProps : null);
+  const initialTask: TaskWithEmployee | null = componentProps?.task || storeProps?.task || (storeProps?.id ? storeProps : null);
 
   // Fetch full fresh task data to ensure expense_amount and details are fully populated even if partial props passed
   const { data: fetchedTask } = useGetTask(initialTask?.id || 0);
-  const task = fetchedTask || initialTask;
+  const task: TaskWithEmployee | null = fetchedTask || initialTask;
   const { success, error } = useToast();
 
   const [isRejecting, setIsRejecting] = useState(false);
@@ -78,12 +81,12 @@ const ApprovalModal: React.FC<ApprovalModalProps> = (componentProps) => {
   const onApprove = (data: ApprovalFormData) => {
     const expense = Number(data.expense_amount) || 0;
     if (expense < 0) {
-      error(TOAST_MESSAGES.VALIDATION_ERROR, 'لا يمكن أن يكون مبلغ المصروف سلبياً');
+      error(TOAST_MESSAGES.VALIDATION_ERROR, 'لا يمكن أن تكون تكلفة المهمة سالبة');
       return;
     }
 
     if (expense > taskAmount) {
-      error(TOAST_MESSAGES.VALIDATION_ERROR, 'لا يمكن أن يتجاوز مبلغ المصروف مبلغ المهمة');
+      error(TOAST_MESSAGES.VALIDATION_ERROR, 'لا يمكن أن تتجاوز تكلفة المهمة مبلغ المهمة');
       return;
     }
 
@@ -143,6 +146,10 @@ const ApprovalModal: React.FC<ApprovalModalProps> = (componentProps) => {
               <p className="font-medium">{task.client ? task.client.name : 'عميل غير معروف'}</p>
             </div>
             <div>
+              <span className="text-text-muted">جهة التصدير:</span>
+              <p className="font-medium">{task.assigned_employee_name || initialTask?.assigned_employee_name || '—'}</p>
+            </div>
+            <div>
               <span className="text-text-muted">مبلغ المهمة:</span>
               <p className="font-medium" style={englishNumberInputStyle}>{taskAmount.toFixed(2)}</p>
             </div>
@@ -174,25 +181,24 @@ const ApprovalModal: React.FC<ApprovalModalProps> = (componentProps) => {
                 />
               </div>
 
-              {/* 2. Expense Amount field (مبلغ المصروف) - Editable with red label */}
+              {/* 2. Expense Amount field (تكلفة المهمة) - Editable with red label */}
               <div className="flex-1 w-1/3 min-w-0">
                 <label htmlFor="expense_amount" className="mb-1 block text-sm font-semibold text-red-600 dark:text-red-400">
-                  مبلغ المصروف *
+                  تكلفة المهمة *
                 </label>
                 <Input
                   id="expense_amount"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max={taskAmount}
+                  type="text"
+                  inputMode="decimal"
                   error={errors.expense_amount?.message}
                   placeholder="أدخل مصروفات المهمة"
                   style={englishNumberInputStyle}
                   {...register('expense_amount', {
-                    required: 'مبلغ المصروف مطلوب',
-                    valueAsNumber: true,
-                    min: { value: 0, message: 'لا يمكن أن يكون مبلغ المصروف سلبياً' },
-                    max: { value: taskAmount, message: 'لا يمكن أن يتجاوز مبلغ المصروف مبلغ المهمة' },
+                    required: 'تكلفة المهمة مطلوبة',
+                    // RHF stores the value before our onChange runs, so convert Arabic digits here or they become NaN
+                    setValueAs: (v) => (v === '' || v == null ? '' : Number(toEnglishDigits(String(v)).replace(/[٫،,]/g, '.'))),
+                    min: { value: 0, message: 'لا يمكن أن تكون تكلفة المهمة سالبة' },
+                    max: { value: taskAmount, message: 'لا يمكن أن تتجاوز تكلفة المهمة مبلغ المهمة' },
                     onChange: (e) => {
                       const converted = toEnglishDigits(e.target.value);
                       if (converted !== e.target.value) {
@@ -206,7 +212,7 @@ const ApprovalModal: React.FC<ApprovalModalProps> = (componentProps) => {
               {/* 3. Net Amount field (صافي المبلغ) - Read-only with green label */}
               <div className="flex-1 w-1/3 min-w-0">
                 <label htmlFor="net_amount" className="mb-1 block text-sm font-semibold text-green-600 dark:text-green-400">
-                  صافي المبلغ
+                  الربح الصافي
                 </label>
                 <Input
                   id="net_amount"

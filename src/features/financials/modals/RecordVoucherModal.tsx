@@ -8,6 +8,9 @@ import { useGetAccountsByType } from '@/features/financials/api/financialCenterQ
 import { useRecordVoucher, useUpdateVoucher, useGetCashBoxes } from '../api/cashBoxQueries';
 import { useUpdateTransaction } from '../api/accountQueries';
 import { useToast } from '@/shared/hooks/useToast';
+import { useAuthStore } from '@/features/auth/store/authStore';
+import { useGetTreasuryAccounts } from '../api/treasuryQueries';
+import { findNegativeTreasuryEdit } from './treasuryEditGuard';
 import type { CashBoxVoucher } from '@/api/types';
 
 function parseDateTimeParts(raw: any): { date: string; time: string } {
@@ -101,6 +104,18 @@ export const RecordVoucherModal: React.FC<RecordVoucherModalProps> = ({
   const recordMutation = useRecordVoucher(selectedBoxId || 0);
   const updateMutation = useUpdateVoucher(selectedBoxId || 0, voucherToEdit?.id || 0);
   const updateTransactionMutation = useUpdateTransaction();
+  const isRealAdmin = useAuthStore((s) => s.userRole === 'admin');
+  const { data: treasuryData } = useGetTreasuryAccounts();
+
+  const editAmount = parseFloat(amount) || 0;
+  const negativeEdit = isEdit && !isRealAdmin
+    ? findNegativeTreasuryEdit(
+        treasuryData, voucherToEdit!.account_type, voucherToEdit!.account_id,
+        voucherToEdit!.target_type, voucherToEdit!.target_id,
+        (type === 'receipt' ? editAmount : 0) - Number(voucherToEdit!.debit || 0),
+        (type === 'payment' ? editAmount : 0) - Number(voucherToEdit!.credit || 0),
+      )
+    : null;
 
   // Initialize form states
   useEffect(() => {
@@ -140,6 +155,7 @@ export const RecordVoucherModal: React.FC<RecordVoucherModalProps> = ({
       toast.error('خطأ', 'الوصف مطلوب');
       return;
     }
+    if (negativeEdit) return;
     if (!selectedBoxId) {
       toast.error('خطأ', 'يرجى اختيار الصندوق');
       return;
@@ -344,11 +360,20 @@ export const RecordVoucherModal: React.FC<RecordVoucherModalProps> = ({
           </div>
         )}
 
+        {negativeEdit && (
+          <div className="flex items-center gap-2 p-2 rounded-lg bg-status-danger-bg/40 border border-status-danger-border/60 text-status-danger-text text-xs font-semibold">
+            <span>
+              لا يمكن حفظ التعديل: الرصيد الحالي ({negativeEdit.current.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ريال) غير كافٍ وسيصبح سالباً ({negativeEdit.projected.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ريال).
+            </span>
+          </div>
+        )}
+
         {/* Submit */}
         <div className="pt-2">
           <Button
             className="w-full"
             onClick={handleSubmit}
+            disabled={!!negativeEdit}
             isLoading={isEdit ? updateMutation.isPending : recordMutation.isPending}
           >
             {isEdit ? 'تحديث السند' : 'حفظ السند'}

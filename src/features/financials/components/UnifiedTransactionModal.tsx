@@ -36,6 +36,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import type { AccountType } from '@/api/types';
+import { useAuthStore } from '@/features/auth/store/authStore';
 
 // ========================================
 // Configuration / Feature Flags
@@ -62,6 +63,8 @@ const UnifiedTransactionModal = () => {
   const { isOpen, modalType, props, closeModal } = useModalStore();
   const { success, error: toastError } = useToast();
   const createTransaction = useCreateUnifiedTransaction();
+  // Not isAdmin(): that is also true for employee_admin, who must not overdraw treasury.
+  const isRealAdmin = useAuthStore((s) => s.userRole === 'admin');
 
   const isVisible = isOpen && modalType === 'unifiedTransaction';
 
@@ -180,8 +183,15 @@ const UnifiedTransactionModal = () => {
     const resolveKind = (type: string, id: string): PickerKind | null => {
       if (type === 'treasury' && id && treasuryData?.length) {
         const acc = treasuryData.find((t) => String(t.id) === id);
-        if (acc?.sub_type === 'cashbox') return 'cashbox';
-        if (acc?.sub_type === 'bank') return 'bank';
+        if (acc) {
+          const meta = acc.metadata as any;
+          if (typeof meta === 'object' && meta !== null &&
+            (meta.is_settlement === true || meta.is_settlement === 'true' || meta.type === 'settlement')) return 'settlement';
+          if (acc.sub_type === 'cashbox') return 'cashbox';
+          if (acc.sub_type === 'bank') return 'bank';
+          // Any other treasury account (expense/revenue/etc.) is picked under حسابات أخرى.
+          return 'other';
+        }
       }
       return presetToPickerKind(type);
     };
@@ -323,6 +333,7 @@ const UnifiedTransactionModal = () => {
   // Disallow if feature flag is active AND projected balance would drop below zero (< 0)
   const isNegativeTreasuryDisallowed = Boolean(
     DISALLOW_NEGATIVE_TREASURY_BALANCE &&
+    !isRealAdmin &&
     isFromTreasury &&
     projectedFromBalance !== null &&
     parsedAmount > 0 &&
@@ -361,8 +372,13 @@ const UnifiedTransactionModal = () => {
   const fromKindLabel = getPickerKindLabel(fromPicker);
   const toKindLabel = getPickerKindLabel(toPicker);
 
+  // A bad preset id ("undefined" -> NaN -> JSON null) must never reach the API.
+  const isValidAccountId = (id: string) => {
+    const n = Number(id);
+    return Number.isInteger(n) && n > 0;
+  };
   const accountsReady =
-    fromPicker.accountId !== '' && toPicker.accountId !== '' &&
+    isValidAccountId(fromPicker.accountId) && isValidAccountId(toPicker.accountId) &&
     resolvedFromType !== null && resolvedToType !== null &&
     fromName.trim() !== '' && toName.trim() !== '';
   const detailsReady =
@@ -490,7 +506,7 @@ const UnifiedTransactionModal = () => {
   // keystroke. Names only, no "kind: name" - the account type is redundant here.
   const accountTrailPrefix = useMemo(() => {
     if (!fromName || !toName || !fromPicker.accountId || !toPicker.accountId) return '';
-    return `من "${fromName}" الى "${toName}"`;
+    return `من ${fromName} الى ${toName}`;
   }, [fromName, toName, fromPicker.accountId, toPicker.accountId]);
 
   const finalDescription = useMemo(() => {
@@ -674,7 +690,7 @@ const UnifiedTransactionModal = () => {
                 presetKind={null}
                 isVisible={isVisible}
                 isRowWide={true}
-                excludeKinds={preselectedKind ? [preselectedKind] : []}
+                excludeKinds={preselectedKind && preselectedKind !== 'other' ? [preselectedKind] : []}
               />
               {fromName && toName && (
                 <div className={`rounded-lg border px-3 py-2 text-xs font-bold ${

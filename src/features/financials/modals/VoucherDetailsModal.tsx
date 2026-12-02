@@ -12,8 +12,9 @@ import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/api/client';
 import { useToast } from '@/shared/hooks/useToast';
 import { resolveLedgerTone, isKnownLedgerType } from '@/shared/ledger/ledgerDirection';
-import { Pencil, Printer, CheckCircle2, CircleDashed, Loader2 } from 'lucide-react';
+import { Pencil, Printer, CheckCircle2, CircleDashed, Loader2, AlertCircle } from 'lucide-react';
 import type { UpdateTransactionPayload } from '@/api/types';
+import { isTreasuryFamily, findNegativeTreasuryEdit } from './treasuryEditGuard';
 
 function parseDateTimeParts(raw: any): { date: string; time: string } {
   if (!raw) {
@@ -88,6 +89,8 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
   const rawTxn = propVoucher || propTransaction || storeProps?.voucher || storeProps?.transaction;
 
   const { isAdmin } = useAuthStore();
+  // isAdmin() is also true for employee_admin; only a real admin may push a treasury below zero.
+  const isRealAdmin = useAuthStore((s) => s.userRole === 'admin');
   const toast = useToast();
   const updateTransaction = useUpdateTransaction();
 
@@ -123,34 +126,41 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
     }
   }, [rawTxn, isOpen, initialEditing, storeProps?.initialEditing]);
 
-  if (!rawTxn) return null;
-
   // Fetch detailed voucher payload from backend to guarantee complete names
   const { data: voucherApiData } = useQuery({
     queryKey: ['transaction-voucher', rawTxn?.id],
     queryFn: async () => {
-      const res = await apiClient.get<any>(`/transactions/${rawTxn.id}/voucher`);
+      const res = await apiClient.get<any>(`/transactions/${rawTxn?.id}/voucher`);
       return res.data?.data || null;
     },
     enabled: !!rawTxn?.id && isOpen,
     staleTime: 60 * 1000,
   });
 
-  const debitAmount = Number(rawTxn.debit || (rawTxn.direction === 'debit' ? rawTxn.amount : 0));
-  const creditAmount = Number(rawTxn.credit || (rawTxn.direction === 'credit' ? rawTxn.amount : 0));
-  const accountType = String(rawTxn.account_type || 'treasury');
+  const debitAmount = Number(rawTxn?.debit || (rawTxn?.direction === 'debit' ? rawTxn?.amount : 0));
+  const creditAmount = Number(rawTxn?.credit || (rawTxn?.direction === 'credit' ? rawTxn?.amount : 0));
+  const accountType = String(rawTxn?.account_type || 'treasury');
 
-  const enrichedTxn = useMemo(() => {
+  // Once /voucher has returned it is the only source for both legs (caller names can be wrong or
+  // '—' placeholders); caller-passed values only fill in while it loads.
+  const { thisLeg, otherLeg } = useMemo(() => {
+    const api = voucherApiData;
+    const thisIsCredit = creditAmount > 0;
     return {
-      ...rawTxn,
-      account_name: voucherApiData?.account_name || rawTxn.account_name,
-      counterparty_name: voucherApiData?.counterparty_name || rawTxn.counterparty_name || rawTxn.credit_account_name || rawTxn.debit_account_name,
-      credit_account_name: rawTxn.credit_account_name || (creditAmount > 0 ? (voucherApiData?.account_name || rawTxn.account_name) : (voucherApiData?.counterparty_name || rawTxn.counterparty_name)),
-      debit_account_name: rawTxn.debit_account_name || (debitAmount > 0 ? (voucherApiData?.account_name || rawTxn.account_name) : (voucherApiData?.counterparty_name || rawTxn.counterparty_name)),
+      thisLeg: {
+        type: String(api?.account_type ?? rawTxn?.account_type ?? 'treasury'),
+        id: api?.account_id ?? rawTxn?.account_id,
+        name: api ? api.account_name : ((thisIsCredit ? rawTxn?.credit_account_name : rawTxn?.debit_account_name) || rawTxn?.account_name),
+      },
+      otherLeg: {
+        type: String((api ? api.counterparty_account_type : rawTxn?.target_type) ?? ''),
+        id: api ? (api.counterparty_account_id ?? rawTxn?.target_id) : rawTxn?.target_id,
+        name: api ? api.counterparty_name : ((thisIsCredit ? rawTxn?.debit_account_name : rawTxn?.credit_account_name) || rawTxn?.counterparty_name),
+      },
     };
-  }, [rawTxn, voucherApiData, creditAmount, debitAmount]);
+  }, [rawTxn, voucherApiData, creditAmount]);
 
-  let meta: any = rawTxn.metadata;
+  let meta: any = rawTxn?.metadata;
   if (typeof meta === 'string') {
     try { meta = JSON.parse(meta); } catch {}
   }
@@ -173,47 +183,36 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
 
   // Construct PickerValues for From Account and To Account
   // Double-entry semantics: money moves FROM Credit Account TO Debit Account.
-  const fromPicker: PickerValue = useMemo(() => {
-    if (creditAmount > 0) {
-      // THIS account is the Credit (From) account
-      return {
-        kind: (accountType === 'client' ? 'client' : (accountType === 'employee' ? 'employee' : (accountType === 'bank' ? 'bank' : 'cashbox'))) as PickerKind,
-        accountId: String(enrichedTxn.account_id || ''),
-        accountName: enrichedTxn.credit_account_name || enrichedTxn.account_name,
-        categorySlug: null,
-      };
-    } else {
-      // Counterparty is the Credit (From) account
-      const targetType = String(enrichedTxn.target_type || voucherApiData?.counterparty_account_type || '');
-      return {
-        kind: (targetType === 'client' ? 'client' : (targetType === 'employee' ? 'employee' : (targetType === 'bank' ? 'bank' : (targetType === 'cashbox' ? 'cashbox' : 'other')))) as PickerKind,
-        accountId: String(enrichedTxn.target_id || ''),
-        accountName: enrichedTxn.credit_account_name || enrichedTxn.counterparty_name,
-        categorySlug: null,
-      };
+  const toPickerValue = (leg: { type: string; id: any; name: any }): PickerValue => {
+    let kind: PickerKind = 'other';
+    if (leg.type === 'client' || leg.type === 'employee') kind = leg.type;
+    else if (isTreasuryFamily(leg.type)) {
+      const sub = treasuryData?.find((t) => String(t.id) === String(leg.id))?.sub_type;
+      kind = sub === 'cashbox' ? 'cashbox' : sub === 'bank' ? 'bank' : 'other';
     }
-  }, [enrichedTxn, creditAmount, accountType, voucherApiData]);
+    return { kind, accountId: String(leg.id ?? ''), accountName: leg.name || '', categorySlug: null };
+  };
+  const fromPicker = useMemo(() => toPickerValue(creditAmount > 0 ? thisLeg : otherLeg),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [thisLeg, otherLeg, creditAmount, treasuryData]);
+  const toPicker = useMemo(() => toPickerValue(debitAmount > 0 ? thisLeg : otherLeg),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [thisLeg, otherLeg, debitAmount, treasuryData]);
 
-  const toPicker: PickerValue = useMemo(() => {
-    if (debitAmount > 0) {
-      // THIS account is the Debit (To) account
-      return {
-        kind: (accountType === 'client' ? 'client' : (accountType === 'employee' ? 'employee' : (accountType === 'bank' ? 'bank' : 'cashbox'))) as PickerKind,
-        accountId: String(enrichedTxn.account_id || ''),
-        accountName: enrichedTxn.debit_account_name || enrichedTxn.account_name,
-        categorySlug: null,
-      };
-    } else {
-      // Counterparty is the Debit (To) account
-      const targetType = String(enrichedTxn.target_type || voucherApiData?.counterparty_account_type || '');
-      return {
-        kind: (targetType === 'client' ? 'client' : (targetType === 'employee' ? 'employee' : (targetType === 'bank' ? 'bank' : (targetType === 'cashbox' ? 'cashbox' : 'other')))) as PickerKind,
-        accountId: String(enrichedTxn.target_id || ''),
-        accountName: enrichedTxn.debit_account_name || enrichedTxn.counterparty_name,
-        categorySlug: null,
-      };
-    }
-  }, [enrichedTxn, debitAmount, accountType, voucherApiData]);
+  // Edit guard input: the edit keeps the side (debit or credit) and changes only its amount.
+  const parsedEditAmount = parseFloat(amount) || 0;
+  const wasDebit = debitAmount > 0;
+  const negativeEdit = isEditing && voucherApiData
+    ? findNegativeTreasuryEdit(
+        treasuryData, thisLeg.type, thisLeg.id, otherLeg.type, otherLeg.id,
+        (wasDebit ? parsedEditAmount : 0) - debitAmount,
+        (!wasDebit ? parsedEditAmount : 0) - creditAmount,
+      )
+    : null;
+  // Non-admins wait for /voucher: without it the counterparty (maybe a treasury) is unknown.
+  const isEditBlocked = !isRealAdmin && (!voucherApiData || !!negativeEdit);
+
+  if (!rawTxn) return null;
 
   const activeTitle = isEditing
     ? `تعديل المعاملة #${rawTxn.id}`
@@ -234,8 +233,9 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
       return;
     }
 
+    if (isEditBlocked) return;
+
     const finalDateTime = `${datePart} ${timePart || '00:00:00'}`;
-    const wasDebit = debitAmount > 0;
 
     const payload: UpdateTransactionPayload = {
       debit: wasDebit ? parsedAmount : 0,
@@ -483,6 +483,15 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
                 />
               </div>
             )}
+
+            {isEditing && !isRealAdmin && negativeEdit && (
+              <div className="flex items-center gap-2 p-2 rounded-lg bg-status-danger-bg/40 border border-status-danger-border/60 text-status-danger-text text-xs font-semibold">
+                <AlertCircle size={15} className="shrink-0 text-status-danger-text" />
+                <span>
+                  لا يمكن حفظ التعديل: الرصيد الحالي ({negativeEdit.current.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ريال) غير كافٍ وسيصبح سالباً ({negativeEdit.projected.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ريال).
+                </span>
+              </div>
+            )}
           </div>
         </section>
 
@@ -532,7 +541,7 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
                 type="button"
                 variant="primary"
                 size="sm"
-                disabled={updateTransaction.isPending}
+                disabled={updateTransaction.isPending || isEditBlocked}
                 className="!bg-emerald-600 hover:!bg-emerald-700 !text-white font-bold shadow-sm"
                 onClick={handleSave}
               >
