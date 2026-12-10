@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { useUiFlag } from '@/features/auth/hooks/useEmployeeSettings';
 import Logo from '@/shared/ui/primitives/Logo';
 import NotificationBell from '@/layouts/admin/NotificationBell';
 import ThemeToggleButton from '@/shared/ui/primitives/ThemeToggleButton';
@@ -114,6 +115,7 @@ const EmployeeNavbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const openModal = useModalStore((state) => state.openModal);
+  const showTransactionsLog = useUiFlag('transactions_log');
 
   // Fetch treasury accounts assigned to the current employee
   const { data: myTreasuryAccounts = [] } = useGetMyTreasuryAccounts();
@@ -287,6 +289,12 @@ const EmployeeNavbar = () => {
                   <Plus size={16} className="text-sky-600 dark:text-sky-400 flex-shrink-0" />
                   <span>إضافة مهمة</span>
                 </div>
+                {/* Same window as the admin item. Its single-client export reads /receivables/client/{id} and
+                    /tasks?client_id, which the server scopes to the employee's own part for «بياناته فقط». */}
+                <div onClick={() => openModal('clientReport', {})} className={menuItemClass}>
+                  <FileSpreadsheet size={16} className="text-sky-600 dark:text-sky-400 flex-shrink-0" />
+                  <span>كشف حساب العميل</span>
+                </div>
               </div>
             </NavHoverDropdown>
 
@@ -331,16 +339,18 @@ const EmployeeNavbar = () => {
               </Link>
             </NavHoverDropdown>
 
-            {/* 7. سجل المعاملات — restored from the original employee navigation */}
-            <NavLink
-              to="/employee/financials?tab=history"
-              className={({ isActive }) =>
-                navItemClass(isActive || location.pathname.startsWith('/employee/financials'))
-              }
-            >
-              <FileSpreadsheet size={15} />
-              <span>سجل المعاملات</span>
-            </NavLink>
+            {/* 7. سجل المعاملات — restored from the original employee navigation; the transactions_log switch hides it */}
+            {showTransactionsLog && (
+              <NavLink
+                to="/employee/financials?tab=history"
+                className={({ isActive }) =>
+                  navItemClass(isActive || location.pathname.startsWith('/employee/financials'))
+                }
+              >
+                <FileSpreadsheet size={15} />
+                <span>سجل المعاملات</span>
+              </NavLink>
+            )}
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2, Save, X, Key, RotateCcw, Shield, ArrowLeftRight } from 'lucide-react';
+import { Trash2, Save, X, Key, RotateCcw, Shield, ArrowLeftRight, Lock } from 'lucide-react';
 import Button from '@/shared/ui/primitives/Button';
 import {
     useEmployeesList,
@@ -10,7 +10,7 @@ import {
     useAdminResetPassword,
 } from '@/features/employees/api/userQueries';
 import RecoveryCodesModal from '@/features/employees/modals/RecoveryCodesModal';
-import type { CreateEmployeeAccountRequest, EmployeeAccount } from '@/api/types';
+import type { CreateEmployeeAccountRequest, DataScope, EmployeeAccount } from '@/api/types';
 import { useToast } from '@/shared/hooks/useToast';
 import { useModalStore } from '@/shared/stores/modalStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
@@ -19,6 +19,11 @@ const TYPE_LABELS: Record<string, string> = {
     admin: 'مدير',
     employee_admin: 'مدير موظفين',
     employee: 'موظف',
+};
+
+const DATA_SCOPE_LABELS: Record<DataScope, string> = {
+    all: 'كامل',
+    own: 'بياناته فقط',
 };
 
 const TYPE_STYLES: Record<string, string> = {
@@ -48,6 +53,8 @@ const EmployeeAccountsManagement = () => {
     const hasManageOptions = capabilities?.manage_options || false;
     const isElevated = currentUser?.type === 'admin' || currentUser?.type === 'employee_admin';
     const hasTmManageEmployees = hasManageOptions || isElevated || currentUser?.capabilities?.tm_manage_users || false;
+    // Only admin sets «نطاق الرؤية»; «مدير موظف» may open this page but the server refuses the change (403)
+    const canSetDataScope = hasManageOptions || currentUser?.type === 'admin';
 
     const handleCreateEmployee = async (data: CreateEmployeeAccountRequest) => {
         try {
@@ -156,6 +163,19 @@ const EmployeeAccountsManagement = () => {
         }
     };
 
+    const handleChangeDataScope = async (employee: EmployeeAccount, scope: DataScope) => {
+        try {
+            await updateUserProfile.mutateAsync({
+                userId: employee.id,
+                data_scope: scope,
+            });
+            success(`تم تغيير نطاق الرؤية إلى: ${DATA_SCOPE_LABELS[scope]}`);
+        } catch (err: any) {
+            const errorMessage = err.response?.data?.message || 'فشل تحديث نطاق الرؤية';
+            showError(errorMessage);
+        }
+    };
+
     if (!hasTmManageEmployees) {
         return (
             <div className="p-6 bg-status-warning-bg border border-status-warning-border rounded-lg">
@@ -244,6 +264,9 @@ const EmployeeAccountsManagement = () => {
                                 </th>
                                 <th className="px-4 py-3 text-center text-sm font-semibold text-foreground border-b border-border">
                                     صلاحية المعاملات
+                                </th>
+                                <th className="px-4 py-3 text-center text-sm font-semibold text-foreground border-b border-border">
+                                    نطاق الرؤية
                                 </th>
                                 <th className="px-4 py-3 text-center text-sm font-semibold text-foreground border-b border-border">
                                     الإجراءات
@@ -351,6 +374,31 @@ const EmployeeAccountsManagement = () => {
                                                 <ArrowLeftRight className="h-3 w-3" />
                                                 {employee.can_make_transactions ? 'مسموح' : 'غير مسموح'}
                                             </button>
+                                        )}
+                                    </td>
+
+                                    {/* Data scope: saves on change, locked for admin types (they always see everything) */}
+                                    <td className="px-4 py-3 text-sm border-b border-border text-center">
+                                        {employee.type === 'admin' || employee.type === 'employee_admin' ? (
+                                            <span
+                                                className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground/70"
+                                                title="المدير ومدير الموظفين يرون كل شيء"
+                                            >
+                                                <Lock className="h-3 w-3" />
+                                                {DATA_SCOPE_LABELS.all}
+                                            </span>
+                                        ) : (
+                                            <select
+                                                value={employee.data_scope ?? 'all'}
+                                                onChange={(e) => handleChangeDataScope(employee, e.target.value as DataScope)}
+                                                disabled={!canSetDataScope || updateUserProfile.isPending}
+                                                title={canSetDataScope ? undefined : 'تغيير نطاق الرؤية متاح للمدير فقط'}
+                                                aria-label={`نطاق الرؤية - ${employee.display_name}`}
+                                                className="base-input !py-1 text-xs w-auto"
+                                            >
+                                                <option value="all">{DATA_SCOPE_LABELS.all}</option>
+                                                <option value="own">{DATA_SCOPE_LABELS.own}</option>
+                                            </select>
                                         )}
                                     </td>
 

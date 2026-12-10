@@ -8,6 +8,7 @@ import type {
   UpdateUserProfileRequest,
   EmployeeCredentials,
   EmployeeAccount,
+  UiFlagDefinition,
   RecoveryCodesResponse,
   AdminResetPasswordResponse,
   SetupPinPayload,
@@ -243,6 +244,21 @@ export const useEmployeesList = () => {
       return response.data.data;
     },
     staleTime: 2 * 60 * 1000, // 2 minutes
+  });
+};
+
+/**
+ * The screen-switch registry: one entry per column of the «تعديلات الواجهة» table.
+ * It only changes with a deploy, so it is fetched once per session.
+ */
+export const useUiFlagRegistry = () => {
+  return useQuery({
+    queryKey: ['ui-flag-registry'],
+    queryFn: async (): Promise<UiFlagDefinition[]> => {
+      const response = await apiClient.get('/settings/ui-flags');
+      return response.data.data;
+    },
+    staleTime: Infinity,
   });
 };
 

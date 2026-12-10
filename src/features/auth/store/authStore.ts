@@ -21,6 +21,25 @@ const computeUserRole = (user: User | null): UserRole => {
   return null;
 };
 
+// The old onboarding page re-logged in with the already-decoded token, so it stored
+// base64("u:u:pass") instead of base64("u:pass"). Every request after that was a 401.
+// Pure string check, no request: usernames cannot contain ':', so a real token never matches.
+const repairToken = (token: string | null, user: User | null): string | null => {
+  if (!token || !user?.username) return token;
+  let decoded: string;
+  try {
+    decoded = atob(token);
+  } catch (decodeError) {
+    // Not base64 at all, so it is not the corruption this repairs. Keep it: the 401 handler
+    // decides whether the session is dead.
+    console.warn('Stored auth token is not valid base64, leaving it as is:', decodeError);
+    return token;
+  }
+  const doubled = `${user.username}:${user.username}:`;
+  if (!decoded.startsWith(doubled)) return token;
+  return btoa(decoded.slice(user.username.length + 1));
+};
+
 interface AuthState {
   status: 'idle' | 'authenticated' | 'unauthenticated';
   user: User | null;
@@ -33,6 +52,8 @@ interface AuthState {
 interface AuthActions {
   login: (username: string, appPassword: string, user: User) => void;
   logout: () => void;
+  // Replaces the profile only; the token is untouched, so the session keeps working.
+  setUser: (user: User) => void;
   setNonce: (nonce: string) => void;
   // Helper methods for role checking
   isEmployee: () => boolean;
@@ -69,6 +90,11 @@ export const useAuthStore = create<AuthState & AuthActions>()(
       logout: () => {
         set({ ...initialState, status: 'unauthenticated' });
       },
+      setUser: (user) => {
+        // A profile that arrives after logout must not resurrect the user in a logged-out store.
+        if (!get().token) return;
+        set({ user, userRole: computeUserRole(user) });
+      },
       setNonce: (nonce) => {
         set({ nonce, lastNonceRefresh: Date.now() });
       },
@@ -98,6 +124,7 @@ export const useAuthStore = create<AuthState & AuthActions>()(
       onRehydrateStorage: () => (state) => {
         // After rehydration, set the correct status and userRole based on stored data
         if (state) {
+          state.token = repairToken(state.token, state.user);
           if (state.token && state.user) {
             state.status = 'authenticated';
             state.userRole = computeUserRole(state.user);

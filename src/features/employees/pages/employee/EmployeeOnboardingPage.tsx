@@ -10,7 +10,7 @@ import { ShieldCheck } from 'lucide-react';
 const EmployeeOnboardingPage = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  const loginAction = useAuthStore((state) => state.login);
+  const setUser = useAuthStore((state) => state.setUser);
   const setupPinMutation = useSetupPin();
 
   const [pin, setPin] = useState('');
@@ -18,19 +18,7 @@ const EmployeeOnboardingPage = () => {
   const [error, setError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
 
-  // If user doesn't need PIN setup, redirect to dashboard
-  const needsPin = !user?.pin_set;
-  if (!needsPin && user) {
-    navigate('/employee/dashboard', { replace: true });
-    return null;
-  }
-
-  // If not authenticated, redirect to login
-  if (!user) {
-    navigate('/login', { replace: true });
-    return null;
-  }
-
+  // Hooks stay above the early returns below: returning before a hook changes the hook count between renders.
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -54,13 +42,10 @@ const EmployeeOnboardingPage = () => {
       await setupPinMutation.mutateAsync({ pin });
       setIsSuccess(true);
 
-      // Update local user state to reflect pin_set = true
+      // Update local user state to reflect pin_set = true. setUser leaves the token alone:
+      // re-running login() here used to re-encode an already encoded token and break every request.
       if (user) {
-        loginAction(
-          user.username,
-          useAuthStore.getState().token ? atob(useAuthStore.getState().token!) : '',
-          { ...user, pin_set: true }
-        );
+        setUser({ ...user, pin_set: true });
       }
 
       // Redirect to dashboard after a short delay
@@ -71,7 +56,20 @@ const EmployeeOnboardingPage = () => {
       const msg = err?.response?.data?.message || 'حدث خطأ أثناء إعداد رمز PIN';
       setError(typeof msg === 'string' ? msg : 'حدث خطأ غير متوقع');
     }
-  }, [pin, confirmPin, user, setupPinMutation, loginAction, navigate]);
+  }, [pin, confirmPin, user, setupPinMutation, setUser, navigate]);
+
+  // If user doesn't need PIN setup, redirect to dashboard
+  const needsPin = !user?.pin_set;
+  if (!needsPin && user) {
+    navigate('/employee/dashboard', { replace: true });
+    return null;
+  }
+
+  // If not authenticated, redirect to login
+  if (!user) {
+    navigate('/login', { replace: true });
+    return null;
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-secondary">

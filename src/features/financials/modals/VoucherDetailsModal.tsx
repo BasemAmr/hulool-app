@@ -7,6 +7,7 @@ import { useModalStore } from '@/shared/stores/modalStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { useUpdateTransaction } from '@/features/financials/api/transactionQueries';
 import { useGetAccountsByType } from '@/features/financials/api/financialCenterQueries';
+import { useDataScope } from '@/features/auth/hooks/useEmployeeSettings';
 import { useGetTreasuryAccounts, useGetCategoryMetadata } from '@/features/financials/api/treasuryQueries';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/api/client';
@@ -105,7 +106,10 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
   const { data: clientsData } = useGetAccountsByType('client', {}, isOpen);
   const { data: treasuryData } = useGetTreasuryAccounts();
   const { data: categoryMetadata } = useGetCategoryMetadata();
-  const { data: employeesRaw } = useGetAccountsByType('employee', {}, isOpen);
+  // Only used to put a name on an employee leg; a «بياناته فقط» employee is refused the company's employee
+  // list, and the legs of his own vouchers carry their names already (accountName).
+  const isRestricted = useDataScope() === 'own';
+  const { data: employeesRaw } = useGetAccountsByType('employee', {}, isOpen && !isRestricted);
 
   const clients = useMemo(() => clientsData?.accounts ?? [], [clientsData]);
   const employees = useMemo(() => employeesRaw?.accounts ?? [], [employeesRaw]);

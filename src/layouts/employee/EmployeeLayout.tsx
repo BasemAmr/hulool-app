@@ -5,6 +5,8 @@ import ModalManager from '@/shared/modals/ModalManager';
 import TaskFollowUpPanel from '@/features/tasks/components/followup/TaskFollowUpPanel';
 import PageTitle from '@/app/router/PageTitle';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { useUiFlag } from '@/features/auth/hooks/useEmployeeSettings';
+import EmployeeStatusBar from '@/features/employee-dashboard/components/EmployeeStatusBar';
 
 /**
  * EmployeePageWrapper - Main layout wrapper for employee pages
@@ -17,6 +19,8 @@ import { useAuthStore } from '@/features/auth/store/authStore';
 const EmployeePageWrapper = () => {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
+  // Called before the PIN early return below so the hook order does not change with it
+  const showStatusBar = useUiFlag('status_bar');
 
   // PIN check: redirect to onboarding if needed (skip if already on onboarding)
   if (!user?.pin_set && location.pathname !== '/employee/onboarding') {
@@ -50,6 +54,7 @@ const EmployeePageWrapper = () => {
           <Outlet />
         </div>
       </main>
+      {showStatusBar && <EmployeeStatusBar />}
       <ModalManager />
       <TaskFollowUpPanel />
     </div>

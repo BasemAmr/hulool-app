@@ -85,6 +85,22 @@ export interface CashBoxVoucherPayload {
   target_account_id: number;
 }
 
+// «نطاق الرؤية»: 'own' = only his own work (enforced by the server from T8/T9 on)
+export type DataScope = 'all' | 'own';
+
+// What a «بياناته فقط» employee may do with a row (task, invoice, statement row): 'read_only' rows belong to a task
+// that was moved to someone else (D2); the server adds it, together with moved_to_name, for restricted users only.
+export type RowAccess = 'owner' | 'read_only';
+
+// Screen switches («تعديلات الواجهة»), key => on/off. The keys are the server registry (GET /settings/ui-flags).
+export type UiFlags = Record<string, boolean>;
+
+export interface UiFlagDefinition {
+  key: string;
+  label: string;
+  default: boolean;
+}
+
 // Authentication Data Structures
 export interface User {
   id: number;
@@ -96,6 +112,8 @@ export interface User {
   type?: 'admin' | 'employee_admin' | 'employee';
   is_active?: boolean;
   can_make_transactions?: boolean;
+  data_scope?: DataScope;
+  ui_flags?: UiFlags;
   roles: string[];
   capabilities: Record<string, boolean>;
   pin_set?: boolean;
@@ -113,6 +131,8 @@ export interface EmployeeAccount {
   email?: string;                // User email (dummy, server-generated)
   is_active: boolean;            // Account active status
   can_make_transactions?: boolean; // Whether employee can make transactions
+  data_scope?: DataScope;        // «نطاق الرؤية»; always 'all' for admin types
+  ui_flags?: UiFlags;            // Screen switches, registry defaults + stored
   employee_id: number | null;    // ID in tm_employees table
   commission_rate: number | null; // Commission rate percentage
   created_at: string | null;     // Account creation date
@@ -379,6 +399,8 @@ export interface Task {
   receivable: Receivable | null;
   prepaid_receivable: Receivable | null;
   tags: Tag[];
+  access?: RowAccess;           // restricted users only
+  moved_to_name?: string | null; // current holder, on read_only rows
 }
 
 /**
@@ -1070,6 +1092,8 @@ export interface InvoicePayment {
  */
 export interface Invoice {
   id: number;
+  access?: RowAccess;            // restricted users only
+  moved_to_name?: string | null; // current holder of the task, on read_only invoices
   invoice_number?: string;
   client_id: number;
   task_id: number | null;
@@ -1293,6 +1317,8 @@ export type TransactionDirection = 'debit' | 'credit';
  */
 export interface FinancialTransaction {
   id: number;
+  access?: RowAccess;            // restricted users' client statement only
+  moved_to_name?: string | null; // current holder of the task, on read_only rows
   account_type: AccountType;
   account_id: number;
   client_id?: number;
@@ -1809,6 +1835,8 @@ export interface UpdateUserProfileRequest {
   display_name?: string;
   email?: string;
   can_make_transactions?: boolean;
+  data_scope?: DataScope;          // admin only
+  ui_flags?: UiFlags;              // partial: only the keys sent change
 }
 
 /**

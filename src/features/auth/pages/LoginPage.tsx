@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Phone, KeyRound, Lock, ShieldCheck, Check } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/store/authStore';
@@ -15,6 +15,9 @@ const LoginPage = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Latched from ?reason=expired: another redirect to a bare /login can follow the session-ending
+  // one, and the notice must survive it.
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   // Forgot password recovery state
   const [showRecovery, setShowRecovery] = useState(false);
@@ -28,6 +31,7 @@ const LoginPage = () => {
   const [verifiedEmployeeName, setVerifiedEmployeeName] = useState('');
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const loginAction = useAuthStore((state) => state.login);
   const status = useAuthStore((state) => state.status);
@@ -42,10 +46,15 @@ const LoginPage = () => {
     }
   }, [status, navigate]);
 
+  useEffect(() => {
+    if (searchParams.get('reason') === 'expired') setSessionExpired(true);
+  }, [searchParams]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setSessionExpired(false);
 
     try {
       const { app_password, user } = await loginWithShortPassword(username, password);
@@ -54,6 +63,8 @@ const LoginPage = () => {
     } catch (err: any) {
       if (err.response?.data?.code === 'invalid_credentials') {
         setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+      } else if (err.response?.data?.code === 'account_inactive') {
+        setError('الحساب موقوف، تواصل مع الإدارة');
       } else {
         setError(t('login.errorInvalid'));
       }
@@ -179,6 +190,7 @@ const LoginPage = () => {
                 </div>
 
                 <form onSubmit={handleLogin}>
+                  {sessionExpired && !error && <div className="rounded-lg border border-status-warning-border bg-status-warning-bg p-2 mb-4 text-center text-sm text-status-warning-text">انتهت الجلسة، الرجاء تسجيل الدخول مرة أخرى</div>}
                   {error && <div className="rounded-lg border border-status-danger-border bg-status-danger-bg p-2 mb-4 text-center text-sm text-status-danger-text">{error}</div>}
 
                   <div className="mb-4">

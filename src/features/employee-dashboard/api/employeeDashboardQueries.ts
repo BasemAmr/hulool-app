@@ -92,6 +92,9 @@ export interface TaskStats {
   pending_review: number;
   completed_tasks: number;
   completed_this_month: number;
+  late_tasks: number;
+  paid_amount: number;
+  outstanding_amount: number;
 }
 
 export interface EmployeeDashboardTask {

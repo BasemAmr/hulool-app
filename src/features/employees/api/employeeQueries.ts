@@ -144,34 +144,6 @@ export const useRemoveEmployeeStatus = () => {
 };
 
 /**
- * Assign task to employee
- */
-export const useAssignTask = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ taskId, assignedToId }: { taskId: number; assignedToId: number | null }) => {
-      const response = await apiClient.put(`/tasks/${taskId}/assign`, {
-        assigned_to_id: assignedToId,
-      });
-      return response.data;
-    },
-    onSuccess: (_, { taskId }) => {
-      // Invalidate task queries to refresh the assignment
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['tasks', taskId] });
-
-      // Also invalidate recent tasks in case they're displayed
-      queryClient.invalidateQueries({ queryKey: ['tasks', 'recent'] });
-
-      // Invalidate dashboard queries since task assignment affects active tasks
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'clientsWithActiveTasks'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'employee', 'clientsWithActiveTasks'] });
-    },
-  });
-};
-
-/**
  * Get employee transactions (payouts and commissions)
  */
 export const useGetEmployeeTransactions = (

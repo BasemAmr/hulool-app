@@ -17,6 +17,7 @@ import HuloolDataGrid from '@/shared/grid/HuloolDataGrid';
 import type { HuloolGridColumn } from '@/shared/grid/HuloolDataGrid';
 import type { CellProps } from 'react-datasheet-grid';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { useDataScope } from '@/features/auth/hooks/useEmployeeSettings';
 import { FilePlus, ListPlus, Edit3, TrendingUp, TrendingDown, ChevronDown } from 'lucide-react';
 import GoogleDriveIcon from '@/shared/ui/icons/GoogleDriveIcon';
 import {
@@ -156,6 +157,12 @@ NotesCell.displayName = 'NotesCell';
 
 // Due Amount Cell
 const DueAmountCell = React.memo(({ rowData }: CellProps<Client>) => {
+  const isRestricted = useDataScope() === 'own';
+  // A row of a «بياناته فقط» employee can come without the figure (the name search returns identity only); that
+  // is "not known", not 0.00. Everyone else keeps the 0.00 default.
+  if (isRestricted && (rowData.total_outstanding === undefined || rowData.total_outstanding === null)) {
+    return <div style={{ textAlign: 'center' }}>—</div>;
+  }
   const amount = Number(rowData.total_outstanding || 0);
   const formatted = amount.toFixed(2);
   const color = amount > 0 ? 'var(--token-text-danger)' : 'var(--token-text-primary)';

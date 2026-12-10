@@ -47,6 +47,7 @@ import apiClient from '@/api/client';
 import { useGetAccountHistory } from '@/features/financials/api/accountQueries';
 import { useGetPayableInvoices } from '@/features/invoices/api/invoiceQueries';
 import { sendPaymentReminder } from '@/shared/utils/whatsappUtils';
+import MovedToLabel, { isReadOnlyRow } from '@/shared/ui/primitives/MovedToLabel';
 import HuloolDataGrid from '@/shared/grid/HuloolDataGrid';
 import { LedgerFinalBalanceCell } from '@/shared/grid';
 import { LedgerStatCell } from '@/shared/ledger/LedgerStatCell';
@@ -242,6 +243,9 @@ const DescriptionCell = React.memo(({ rowData, active }: CellProps<FinancialTran
   return (
     <span className="hulool-cell-content" style={{ fontWeight: active ? 700 : 500, color: 'var(--token-text-primary)' }}>
       {rowData.description}
+      {/* A row of a task that now belongs to someone else (D2): his statement still shows it, labelled, and
+          its amounts are not in his totals or running balance (F3) */}
+      {isReadOnlyRow(rowData) && <MovedToLabel name={rowData.moved_to_name} className="ms-2" />}
     </span>
   );
 });
@@ -433,7 +437,7 @@ const ActionsCell = React.memo(({ rowData, columnData }: CellProps<FinancialTran
         <Eye size={14} />
       </button>
 
-      {isEmployeeView ? (
+      {isReadOnlyRow(rowData) ? null : isEmployeeView ? (
         <>
           {rowData.is_payable && (
             <button
@@ -509,6 +513,7 @@ interface LedgerExportFilters {
 // The subset of a history row this file reads. Amounts arrive as strings from WPDB.
 interface LedgerExportRow {
   id: number | string;
+  access?: 'owner' | 'read_only';
   transaction_date?: string | null;
   created_at?: string | null;
   transaction_type?: string | null;
@@ -733,8 +738,11 @@ const AccountLedgerTable: React.FC<AccountLedgerTableProps> = ({
         tx.transaction_type === 'INVOICE_CREATED' ||
         tx.transaction_type === 'INVOICE_GENERATED';
 
+      // A read-only row (task moved to someone else) is never payable by the previous holder, even if
+      // the invoice id were in the map.
       const isPayable = isInvoiceType &&
         relatedType === 'invoice' &&
+        !isReadOnlyRow(tx) &&
         payableMap.has(key);
 
       // Check if this transaction matches the highlighted invoice
@@ -895,7 +903,10 @@ const AccountLedgerTable: React.FC<AccountLedgerTableProps> = ({
 
     try {
       setIsExporting(true);
-      const { rows, stats } = await fetchAllClientHistory(client.id, effective);
+      const { rows: allRows, stats } = await fetchAllClientHistory(client.id, effective);
+      // Read-only rows (a task moved to someone else, D2) are on screen for reference but are not part of his
+      // totals (F3); the sheet has no way to grey a row, so they stay out and its rows add up to its totals.
+      const rows = allRows.filter((tx) => tx.access !== 'read_only');
 
       const rowsDebit = rows.reduce((sum, tx) => sum + Number(tx.debit || 0), 0);
       const rowsCredit = rows.reduce((sum, tx) => sum + Number(tx.credit || 0), 0);
@@ -1174,7 +1185,8 @@ const AccountLedgerTable: React.FC<AccountLedgerTableProps> = ({
           minHeight={300}
           rowClassName={(row: any) => {
             if (row.is_summary) return 'ledger-summary-row';
-            return row.is_highlighted ? 'transaction-row-highlighted' : '';
+            const classes = [row.is_highlighted ? 'transaction-row-highlighted' : '', isReadOnlyRow(row) ? 'hulool-row-read-only' : ''];
+            return classes.filter(Boolean).join(' ');
           }}
         />
 

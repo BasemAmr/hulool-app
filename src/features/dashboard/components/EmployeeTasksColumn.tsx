@@ -3,11 +3,12 @@ import { useState, useRef, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Task, Client } from '@/api/types';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { MoreVertical, Pause, Play, X, ListChecks, MessageSquare, AlertTriangle, Eye, Upload, Receipt } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useToast } from '@/shared/hooks/useToast';
-import { useDeferTask, useResumeTask, useCancelTask, useUpdateTask } from '@/features/tasks/api/taskQueries';
+import { useDeferTask, useResumeTask, useUpdateTask } from '@/features/tasks/api/taskQueries';
 import { useDrawerStore } from '@/shared/stores/drawerStore';
 import { useAdminSubmitTaskForReview } from '@/features/employees/api/employeeManagementQueries';
 
@@ -156,7 +157,6 @@ const AdminEmployeeClientCard = ({
   const queryClient = useQueryClient();
   const deferTaskMutation = useDeferTask();
   const resumeTaskMutation = useResumeTask();
-  const cancelTaskMutation = useCancelTask();
   const updateTaskMutation = useUpdateTask();
   const submitForReviewMutation = useAdminSubmitTaskForReview();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -223,20 +223,7 @@ const AdminEmployeeClientCard = ({
   };
 
   const handleCancelTask = (task: Task) => {
-    cancelTaskMutation.mutate({
-      id: task.id,
-      decisions: {
-        task_action: 'cancel'
-      }
-    }, {
-      onSuccess: () => {
-        success('تم الإلغاء', 'تم إلغاء المهمة بنجاح');
-        queryClient.invalidateQueries({ queryKey: ['dashboard', 'clientsWithActiveTasks'] });
-      },
-      onError: (err: any) => {
-        error('خطأ', err.message || 'حدث خطأ أثناء إلغاء المهمة');
-      }
-    });
+    openTaskImpact({ taskId: task.id, taskName: task.task_name, action: 'cancel' });
   };
 
   const handleShowRequirements = (task: Task) => openModal('requirements', { task });

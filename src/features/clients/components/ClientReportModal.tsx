@@ -109,7 +109,9 @@ const ClientReportModal = ({ isOpen, onClose }: ClientReportModalProps) => {
           });
           if (!data.success) throw new Error(data.message || 'Failed to fetch tasks');
 
-          const tasks = (data.data?.tasks || []).map((task: any) => ({
+          // A «بياناته فقط» employee also gets the tasks he held before (read-only); they are not his now, so they
+          // stay out of the sheet and its totals (F3). For everyone else no row has access 'read_only'.
+          const tasks = (data.data?.tasks || []).filter((task: any) => task.access !== 'read_only').map((task: any) => ({
             ...task,
             client_name: clientData.name,
             client_phone: clientData.phone || '',

@@ -179,6 +179,7 @@ DateCell.displayName = 'DateCell';
 // writes it, so a row never reads as "عمولة" on screen and "EMPLOYEE_COMMISSION" in the file.
 const TYPE_LABELS: Record<string, string> = {
   EMPLOYEE_COMMISSION: 'عمولة',
+  COMMISSION_REVERSAL: 'عكس عمولة',
   EMPLOYEE_PAYOUT: 'صرف',
   PAYOUT: 'صرف',
   CASHBOX_PAYMENT: 'صرف صندوق',

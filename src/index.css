@@ -1398,6 +1398,13 @@ html[data-theme='dark'] .client-card-table th {
   font-weight: 800 !important;
 }
 
+/* Read-only row (TP7.7): a task or statement row that was moved to another employee. Grey, whatever tint
+   its cells carry (debit/credit/status colours), so it reads as history and not as part of his part. */
+.hulool-data-grid .dsg-row.hulool-row-read-only .dsg-cell {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
 /* Unified Totals / Summary Row - Softer bluish tint like header row */
 .hulool-data-grid .dsg-row.ledger-summary-row,
 .hulool-data-grid .dsg-row.treasury-summary-row {

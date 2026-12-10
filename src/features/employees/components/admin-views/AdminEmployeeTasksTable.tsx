@@ -17,9 +17,10 @@ import {
   Filter,
   X
 } from 'lucide-react';
-import { useDeferTask, useResumeTask, useRestoreTask } from '@/features/tasks/api/taskQueries';
+import { useDeferTask, useResumeTask } from '@/features/tasks/api/taskQueries';
 import { useToast } from '@/shared/hooks/useToast';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 import { useDrawerStore } from '@/shared/stores/drawerStore';
 import { useStickyHeader } from '@/shared/hooks/useStickyHeader';
 import { useAdminSubmitTaskForReview } from '@/features/employees/api/employeeManagementQueries';
@@ -38,7 +39,6 @@ const AdminEmployeeTasksTable = ({ userId }: AdminEmployeeTasksTableProps) => {
   const { t } = useTranslation();
   const deferTaskMutation = useDeferTask();
   const resumeTaskMutation = useResumeTask();
-  const restoreTaskMutation = useRestoreTask();
   const submitForReviewMutation = useAdminSubmitTaskForReview();
   const queryClient = useQueryClient();
   const { success, error } = useToast();
@@ -162,14 +162,7 @@ const AdminEmployeeTasksTable = ({ userId }: AdminEmployeeTasksTableProps) => {
 
   // Handle restore completed task
   const handleRestore = (task: Task) => {
-    restoreTaskMutation.mutate({ id: task.id }, {
-      onSuccess: () => {
-        success('تمت الاستعادة', `تم استعادة المهمة "${task.task_name || t(`type.${task.type}`)}" إلى حالة جديدة`);
-      },
-      onError: (err: any) => {
-        error(t('common.error'), err.message || 'حدث خطأ أثناء استعادة المهمة');
-      }
-    });
+    openTaskImpact({ taskId: task.id, taskName: task.task_name, action: 'restore' });
   };
 
   // Handle submit for review with immediate approval modal

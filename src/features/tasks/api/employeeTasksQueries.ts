@@ -24,6 +24,9 @@ export interface EmployeeTasksParams {
   type?: string;
   search?: string;
   client_id?: number; // Optional client filter
+  // «بياناته فقط» employees only: false = the tasks he holds now, without the read-only ones he held before.
+  // Left undefined, the server includes them.
+  include_previous?: boolean;
 }
 
 /**
@@ -31,10 +34,10 @@ export interface EmployeeTasksParams {
  * Uses the /tasks/employee/me endpoint
  */
 export const useGetEmployeeOwnTasks = (params: EmployeeTasksParams = {}) => {
-  const { page = 1, per_page = 20, status, type, search, client_id } = params;
+  const { page = 1, per_page = 20, status, type, search, client_id, include_previous } = params;
 
   return useQuery({
-    queryKey: ['employee', 'tasks', 'own', { page, per_page, status, type, search, client_id }],
+    queryKey: ['employee', 'tasks', 'own', { page, per_page, status, type, search, client_id, include_previous }],
     queryFn: async (): Promise<EmployeeTasksResponse> => {
       const queryParams = new URLSearchParams();
       queryParams.append('page', page.toString());
@@ -44,6 +47,7 @@ export const useGetEmployeeOwnTasks = (params: EmployeeTasksParams = {}) => {
       if (type) queryParams.append('type', type);
       if (search) queryParams.append('search', search);
       if (client_id) queryParams.append('client_id', client_id.toString());
+      if (include_previous === false) queryParams.append('include_previous', 'false');
 
       const response = await apiClient.get<ApiResponse<EmployeeTasksResponse>>(
         `/tasks/employee/me?${queryParams.toString()}`

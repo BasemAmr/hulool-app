@@ -3,6 +3,22 @@ import { Clock, PauseCircle, CheckCircle, AlertTriangle, ClipboardCheck } from '
 import SaudiRiyalIcon from '@/shared/ui/icons/SaudiRiyalIcon';
 import { useReceivablesPermissions } from '@/shared/hooks/useReceivablesPermissions';
 
+export type StatusCardKey = 'new' | 'deferred' | 'pending_review' | 'completed' | 'late' | 'paid' | 'unpaid';
+
+// Every card, in display order. This is what the admin dashboard shows.
+const ALL_STATUS_CARDS: StatusCardKey[] = ['new', 'deferred', 'pending_review', 'completed', 'late', 'paid', 'unpaid'];
+
+// Admin links: the admin task list and the financial center.
+const adminCardLink = (key: StatusCardKey): string => ({
+  new: '/tasks?status=New',
+  deferred: '/tasks?status=Deferred',
+  pending_review: '/tasks?status=Pending Review',
+  completed: '/tasks?status=Completed',
+  late: '/tasks?status=Late',
+  paid: '/financial-center/invoices?status=paid',
+  unpaid: '/financial-center/invoices?status=overdue',
+})[key];
+
 interface TaskStatusCardsProps {
   stats: {
     new_tasks: number;
@@ -10,15 +26,20 @@ interface TaskStatusCardsProps {
     pending_review_tasks?: number;
     completed_tasks: number;
     late_tasks: number;
-    late_receivables: number;
+    late_receivables?: number;
     total_unpaid_amount?: number;
   };
   totalPaidAmount?: number;
   isLoading: boolean;
+  /** Which cards to show. Default: all seven, as on the admin dashboard. */
+  cards?: StatusCardKey[];
+  /** Where a card goes. Default: the admin pages. Return null for a card that is not a link. */
+  buildLink?: (key: StatusCardKey) => string | null;
 }
 
 interface CardConfig {
-  to: string;
+  key: StatusCardKey;
+  to: string | null;
   icon: React.ComponentType<any>;
   label: string;
   value: number | string;
@@ -30,12 +51,13 @@ interface CardConfig {
   isHighlighted?: boolean;
 }
 
-const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCardsProps) => {
+const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading, cards = ALL_STATUS_CARDS, buildLink = adminCardLink }: TaskStatusCardsProps) => {
   const { hasViewAmountsPermission, hasViewPaidReceivablesPermission, hasViewOverdueReceivablesPermission } = useReceivablesPermissions();
 
-  const cardData: CardConfig[] = [
+  const allCards: CardConfig[] = [
     {
-      to: '/tasks?status=New',
+      key: 'new',
+      to: buildLink('new'),
       icon: Clock,
       label: 'مهام جديدة',
       value: stats.new_tasks,
@@ -45,7 +67,8 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
       textClass: 'text-[var(--token-status-info-text)]',
     },
     {
-      to: '/tasks?status=Deferred',
+      key: 'deferred',
+      to: buildLink('deferred'),
       icon: PauseCircle,
       label: 'مهام مؤجلة',
       value: stats.deferred_tasks,
@@ -55,7 +78,8 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
       textClass: 'text-[var(--token-status-neutral-text)]',
     },
     {
-      to: '/tasks?status=Pending Review',
+      key: 'pending_review',
+      to: buildLink('pending_review'),
       icon: ClipboardCheck,
       label: 'مهام قيد المراجعة',
       value: stats.pending_review_tasks || 0,
@@ -66,7 +90,8 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
       isHighlighted: true,
     },
     {
-      to: '/tasks?status=Completed',
+      key: 'completed',
+      to: buildLink('completed'),
       icon: CheckCircle,
       label: 'مهام مكتملة',
       value: stats.completed_tasks,
@@ -76,7 +101,8 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
       textClass: 'text-[var(--token-status-success-text)]',
     },
     {
-      to: '/tasks?status=Late',
+      key: 'late',
+      to: buildLink('late'),
       icon: AlertTriangle,
       label: 'مهام متأخرة',
       value: stats.late_tasks,
@@ -87,7 +113,8 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
       isClickable: true,
     },
     {
-      to: '/financial-center/invoices?status=paid',
+      key: 'paid',
+      to: buildLink('paid'),
       icon: SaudiRiyalIcon,
       label: 'مستحقات مسددة',
       value: hasViewAmountsPermission ? totalPaidAmount : '***',
@@ -98,7 +125,8 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
       isClickable: hasViewPaidReceivablesPermission,
     },
     {
-      to: '/financial-center/invoices?status=overdue',
+      key: 'unpaid',
+      to: buildLink('unpaid'),
       icon: SaudiRiyalIcon,
       label: 'مستحقات متأخرة',
       value: hasViewAmountsPermission ? (stats.total_unpaid_amount || 0) : '***',
@@ -109,11 +137,12 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
       isClickable: hasViewOverdueReceivablesPermission,
     },
   ];
+  const cardData = allCards.filter(card => cards.includes(card.key));
 
   if (isLoading) {
     return (
       <div className="flex gap-3 flex-wrap">
-        {[1, 2, 3, 4, 5, 6, 7].map(i => (
+        {cardData.map((_, i) => (
           <div
             key={i}
             className="rounded-lg shadow-sm bg-card border-2 border-border min-w-[140px] flex-1"
@@ -179,7 +208,7 @@ const TaskStatusCards = ({ stats, totalPaidAmount = 0, isLoading }: TaskStatusCa
           </div>
         );
 
-        if (card.isClickable === false) {
+        if (card.isClickable === false || card.to === null) {
           return <div key={card.label} className="flex-1 min-w-[140px]">{CardContent}</div>;
         }
 

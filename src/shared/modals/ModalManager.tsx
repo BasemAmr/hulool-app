@@ -64,7 +64,7 @@ import InvoiceEditModal from '@/features/invoices/modals/InvoiceEditModal';
 import InvoiceDeleteModal from '@/features/invoices/modals/InvoiceDeleteModal';
 import TransactionEditModal from '@/features/financials/modals/TransactionEditModal';
 import TransactionDeleteModal from '@/features/employees/modals/TransactionDeleteModal';
-import TaskRestoreModal from '@/features/tasks/modals/TaskRestoreModal';
+import { TaskImpactHost } from '@/features/tasks/modals/TaskImpactModal';
 
 // EMPLOYEE MANAGEMENT MODALS
 import CreateEmployeeModal from '@/features/employees/modals/CreateEmployeeModal';
@@ -88,7 +88,7 @@ import TreasuryAccountReportModal from '@/features/financials/modals/TreasuryAcc
 import { VoucherPreviewModal } from '@/services/voucher/VoucherPreviewModal';
 import CommissionExpenseManagerModal from '@/features/financials/modals/CommissionExpenseManagerModal';
 
-const ModalManager = () => {
+const CurrentModal = () => {
   const modalType = useModalStore((state) => state.modalType);
   const props: any = useModalStore((state) => state.props) || {};
   const isOpen = useModalStore((state) => state.isOpen);
@@ -268,9 +268,6 @@ const ModalManager = () => {
     case 'journalEntryDetails':
       return renderModal(JournalEntryDetailsModal, { journalEntryId: props.journalEntryId });
 
-    case 'taskRestore':
-      return renderModal(TaskRestoreModal, { task: props.task, isOpen, onClose: closeModal });
-
     case 'taskAmountEdit':
       return renderModal(TaskAmountEditModal, { task: props.task, onSuccess: props.onSuccess });
 
@@ -356,5 +353,14 @@ const ModalManager = () => {
       return null;
   }
 };
+
+// «ماذا سيحدث» lives beside the modal switch, not inside it: it opens on top of whatever modal is showing
+// (the task edit form stays mounted underneath) and has its own store.
+const ModalManager = () => (
+  <>
+    <CurrentModal />
+    <TaskImpactHost />
+  </>
+);
 
 export default ModalManager;

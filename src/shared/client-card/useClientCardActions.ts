@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 import { useDrawerStore } from '@/shared/stores/drawerStore';
 import { useToast } from '@/shared/hooks/useToast';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,6 @@ import {
   useResumeTask,
   useUpdateTask,
   useCancelTask,
-  useRestoreTask,
   useCompleteTask
 } from '@/features/tasks/api/taskQueries';
 import { useSubmitTaskForReview } from '@/features/tasks/api/employeeTasksQueries';
@@ -45,7 +45,6 @@ export const useClientCardActions = ({
   const resumeTaskMutation = useResumeTask();
   const updateTaskMutation = useUpdateTask();
   const cancelTaskMutation = useCancelTask();
-  const restoreTaskMutation = useRestoreTask();
   const completeTaskMutation = useCompleteTask();
   const submitForReviewMutation = useSubmitTaskForReview();
   const adminSubmitForReviewMutation = useAdminSubmitTaskForReview();
@@ -95,16 +94,9 @@ export const useClientCardActions = ({
       'tasks.resumeError'
     ),
 
+    // Restore is admin-only (canRestore): the admin sees «ماذا سيحدث» before anything is written.
     onRestore: (task) => {
-      restoreTaskMutation.mutate({ id: task.id }, {
-        onSuccess: () => {
-          success('تمت الاستعادة', `تم استعادة المهمة "${task.task_name || t(`type.${task.type}`)}" إلى حالة جديدة`);
-          queryClient.invalidateQueries({ queryKey: getQueryKey() });
-        },
-        onError: (err: any) => {
-          error('خطأ', err.message || 'حدث خطأ أثناء استعادة المهمة');
-        }
-      });
+      openTaskImpact({ taskId: task.id, taskName: task.task_name, action: 'restore' });
     },
 
     onComplete: (task) => {
@@ -131,6 +123,11 @@ export const useClientCardActions = ({
     },
 
     onCancel: (task) => {
+      // Admin: «ماذا سيحدث» first. An employee cancelling his own task keeps the direct call (not part of the window).
+      if (role === 'admin') {
+        openTaskImpact({ taskId: task.id, taskName: task.task_name, action: 'cancel' });
+        return;
+      }
       cancelTaskMutation.mutate({
         id: task.id,
         decisions: { task_action: 'cancel' }

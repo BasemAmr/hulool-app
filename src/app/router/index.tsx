@@ -4,6 +4,8 @@ import LoginPage from '@/features/auth/pages/LoginPage';
 import ProtectedRoute from './ProtectedRoute';
 import AdminRoute from './AdminRoute';
 import EmployeeRoute from './EmployeeRoute';
+import UiFlagRoute from './UiFlagRoute';
+import RestrictedRedirectRoute from './RestrictedRedirectRoute';
 import RoleBasedRedirect from './RoleBasedRedirect';
 import AdminLayout from '@/layouts/admin/AdminLayout';
 import EmployeeLayout from '@/layouts/employee/EmployeeLayout';
@@ -124,11 +126,11 @@ const routes: RouteObject[] = [
               { path: 'clients', element: <EmployeeClientsPage /> },
               { path: 'clients/:id', element: <EmployeeClientProfilePage /> },
               { path: 'receivables', element: <EmployeeReceivablesPage /> },
-              { path: 'financials', element: <EmployeeFinancialsPage /> },
+              { path: 'financials', element: <UiFlagRoute flag="transactions_log" redirectTo="/employee/dashboard"><EmployeeFinancialsPage /></UiFlagRoute> },
               { path: 'accounts', element: <EmployeeAccountsPage /> },
               { path: 'treasury-accounts/:id', element: <TreasuryAccountDetailsPage /> },
-              { path: 'commission-accounts/:id', element: <EmployeeCommissionsAccountPage /> },
-              { path: 'employee-commissions/:id', element: <EmployeeCommissionsAccountPage /> },
+              { path: 'commission-accounts/:id', element: <RestrictedRedirectRoute redirectTo="/employee/dashboard"><EmployeeCommissionsAccountPage /></RestrictedRedirectRoute> },
+              { path: 'employee-commissions/:id', element: <RestrictedRedirectRoute redirectTo="/employee/dashboard"><EmployeeCommissionsAccountPage /></RestrictedRedirectRoute> },
               { path: 'settings', element: <EmployeeSettingsPage /> },
               { path: 'notifications', element: <EmployeeNotificationsPage /> },
             ]

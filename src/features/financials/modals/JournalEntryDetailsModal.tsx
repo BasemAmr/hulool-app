@@ -106,6 +106,7 @@ const JournalEntryDetailsModal: React.FC<JournalEntryDetailsModalProps> = () => 
       INVOICE_GENERATED: 'فاتورة',
       PAYMENT_RECEIVED: 'دفعة مستلمة',
       COMMISSION_EARNED: 'عمولة',
+      COMMISSION_REVERSAL: 'عكس عمولة',
       SALARY_PAID: 'راتب',
       TRANSFER_IN: 'تحويل وارد',
       TRANSFER_OUT: 'تحويل صادر',

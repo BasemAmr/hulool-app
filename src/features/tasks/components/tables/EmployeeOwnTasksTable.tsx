@@ -20,6 +20,8 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import MovedToLabel, { isReadOnlyRow } from '@/shared/ui/primitives/MovedToLabel';
+import { useDataScope } from '@/features/auth/hooks/useEmployeeSettings';
 
 interface EmployeeOwnTasksTableProps {
   tasks?: Task[];
@@ -176,6 +178,16 @@ const ActionsCell = React.memo(({ rowData: task, rowIndex }: CellProps<Task>) =>
   const submitForReviewMutation = useSubmitTaskForReview();
   const { success, error } = useToast();
 
+  // A task that was moved to someone else (D2): the previous holder only reads it, so no message, submit or
+  // edit button, and the sub-tasks editor stays closed too. The label says where it went. (After the hooks above.)
+  if (isReadOnlyRow(task)) {
+    return (
+      <div className="flex items-center justify-start h-full">
+        <MovedToLabel name={task.moved_to_name} />
+      </div>
+    );
+  }
+
   const actions: GridAction<Task>[] = [
     // Follow up messages
     {
@@ -255,6 +267,7 @@ export const EmployeeOwnTasksTable: React.FC<EmployeeOwnTasksTableProps> = ({
 }) => {
   const { t } = useTranslation();
   const [internalPage, setInternalPage] = React.useState(1);
+  const isRestricted = useDataScope() === 'own';
 
   // Check if props passed data directly (e.g. from EmployeeTasksPage)
   const isDirectMode = tasksFromProps !== undefined;
@@ -265,6 +278,9 @@ export const EmployeeOwnTasksTable: React.FC<EmployeeOwnTasksTableProps> = ({
     search: searchTerm,
     status: statusFilter,
     page: internalPage,
+    // Only a restricted user is sent the flag (older employees' requests stay as they were). With a status
+    // filter the list must match the status bar's count, which counts only the tasks he holds now.
+    include_previous: isRestricted && statusFilter ? false : undefined,
   });
 
   const tasks = isDirectMode ? (tasksFromProps || []) : (fallbackQuery.data?.tasks || []);
@@ -358,6 +374,7 @@ export const EmployeeOwnTasksTable: React.FC<EmployeeOwnTasksTableProps> = ({
           emptyMessage="لا توجد مهام مطابقة للشروط"
           height="auto"
           minHeight={350}
+          rowClassName={(row: Task) => (isReadOnlyRow(row) ? 'hulool-row-read-only' : '')}
         />
       </div>
 

@@ -9,6 +9,7 @@ import { useRecordVoucher, useUpdateVoucher, useGetCashBoxes } from '../api/cash
 import { useUpdateTransaction } from '../api/accountQueries';
 import { useToast } from '@/shared/hooks/useToast';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { useDataScope } from '@/features/auth/hooks/useEmployeeSettings';
 import { useGetTreasuryAccounts } from '../api/treasuryQueries';
 import { findNegativeTreasuryEdit } from './treasuryEditGuard';
 import type { CashBoxVoucher } from '@/api/types';
@@ -88,7 +89,10 @@ export const RecordVoucherModal: React.FC<RecordVoucherModalProps> = ({
   const [targetId, setTargetId] = useState<string>('');
 
   const toast = useToast();
-  const { data: employeesData } = useGetAccountsByType('employee', {}, isOpen);
+  // A «بياناته فقط» employee is refused the company's employee list: he does not ask for it and is not offered
+  // the employee choice below.
+  const isRestricted = useDataScope() === 'own';
+  const { data: employeesData } = useGetAccountsByType('employee', {}, isOpen && !isRestricted);
 
   const [selectedBoxId, setSelectedBoxId] = useState<number | undefined>(boxId);
 
@@ -323,7 +327,7 @@ export const RecordVoucherModal: React.FC<RecordVoucherModalProps> = ({
                 }}
               >
                 <option value="company">حساب الشركة الرئيسي</option>
-                <option value="employee">موظف</option>
+                {!isRestricted && <option value="employee">موظف</option>}
                 <option value="client">عميل</option>
               </select>
             </div>

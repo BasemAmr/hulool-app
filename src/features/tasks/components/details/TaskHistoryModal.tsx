@@ -30,9 +30,10 @@ const TaskHistoryModal = ({ isOpen, onClose, clientName, clientId }: TaskHistory
   }, [isOpen, onClose]);
 
   // Fetch real tasks data for this client
+  // clientId 0 means "no client chosen yet"; asking the server for it returns tasks of nobody.
   const { data: tasksData, isLoading, error } = useGetTasks({
     client_id: clientId,
-  });
+  }, { enabled: clientId > 0 });
 
   const tasks: Task[] = tasksData?.tasks || [];
 

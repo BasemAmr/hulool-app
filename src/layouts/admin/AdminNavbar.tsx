@@ -303,6 +303,10 @@ const Navbar = () => {
               <Plus size={16} className="text-sky-600 dark:text-sky-400 flex-shrink-0" />
               <span>إضافة مهمة</span>
             </div>
+            <div onClick={() => openModal('clientReport', {})} className={menuItemClass}>
+              <FileSpreadsheet size={16} className="text-sky-600 dark:text-sky-400 flex-shrink-0" />
+              <span>كشف حساب العميل</span>
+            </div>
           </NavHoverDropdown>
 
           {/* الموظفين Dropdown */}

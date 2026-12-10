@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { useGetTasksInfinite, useCancelTask, useGetPendingReviewTasksWithInvoices } from '@/features/tasks/api/taskQueries';
+import { useGetTasksInfinite, useGetPendingReviewTasksWithInvoices } from '@/features/tasks/api/taskQueries';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 import { useDrawerStore } from '@/shared/stores/drawerStore';
 import { applyPageBackground } from '@/shared/utils/backgroundUtils';
-import type { Task, TaskCancellationConflictData, TaskWithInvoiceData } from '@/api/types';
+import type { Task, TaskWithInvoiceData } from '@/api/types';
 import AllTasksTable from '@/features/tasks/components/tables/AllTasksTable';
 import PendingReviewTasksTable from '../components/tables/PendingReviewTasksTable';
 import TaskFilter from '../components/filters/TaskFilter';
@@ -24,8 +25,6 @@ const AllTasksPage = () => {
   const { t } = useTranslation();
   const openModal = useModalStore((state) => state.openModal);
   const { openDrawer } = useDrawerStore();
-  const cancelTaskMutation = useCancelTask();
-  const { success, error } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast(); // ADD
 
@@ -177,40 +176,9 @@ const AllTasksPage = () => {
     openModal('amountDetails', { task });
   };
 
+  // Cancelling a task can reverse a commission and an invoice: the admin sees «ماذا سيحدث» first.
   const handleCancelTask = (task: Task) => {
-    cancelTaskMutation.mutate({
-      id: task.id,
-      decisions: {
-        task_action: 'cancel'
-      }
-    }, {
-      onSuccess: (result) => {
-        // Check if it's a conflict response
-        if ('success' in result && result.success === false && result.code === 'task_cancellation_conflict') {
-          const conflictData = result.data as TaskCancellationConflictData;
-          // Open the task cancellation modal with conflict data
-          openModal('taskCancellation', {
-            taskId: task.id,
-            analysisData: {
-              task_id: conflictData.task_id,
-              prepaid_receivable: conflictData.prepaid_receivable,
-              main_receivable: conflictData.main_receivable,
-              total_funds_involved: conflictData.total_funds_involved
-            },
-            onResolved: () => {
-              success(TOAST_MESSAGES.TASK_CANCELLED, 'تم إلغاء المهمة بنجاح بعد حل التعارضات المالية');
-            }
-          });
-          return;
-        }
-
-        // It's a successful cancellation
-        success(TOAST_MESSAGES.TASK_CANCELLED);
-      },
-      onError: (err: any) => {
-        error(TOAST_MESSAGES.ERROR, err.message || TOAST_MESSAGES.OPERATION_FAILED);
-      }
-    });
+    openTaskImpact({ taskId: task.id, taskName: task.task_name, action: 'cancel' });
   };
 
   const handleShowRequirements = (task: Task) => {

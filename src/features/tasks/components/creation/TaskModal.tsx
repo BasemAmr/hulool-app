@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { v4 as uuidv4 } from 'uuid';
@@ -21,11 +21,11 @@ import {
   useCreateTask,
   useUpdateTask,
   useCreateRequirements,
-  useUpdateTaskWithConflicts,
-  useAssignTask
+  useUpdateTaskWithConflicts
 } from '@/features/tasks/api/taskQueries';
 import { useGetEmployeesForSelection } from '@/features/employees/api/employeeQueries';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { useToast } from '@/shared/hooks/useToast';
 
@@ -121,7 +121,12 @@ const TaskModal = () => {
   const updateTaskMutation = useUpdateTask();
   const updateTaskWithConflictsMutation = useUpdateTaskWithConflicts();
   const createRequirementsMutation = useCreateRequirements();
-  const assignTaskMutation = useAssignTask();
+
+  // The holder as the server has it now. Changing the assignee does not go in the save request: it goes through
+  // «ماذا سيحدث» and /reassign, and these two follow that call so the save that comes after it (and a retry
+  // after a failed save) uses the new holder and the new updated_at instead of the ones the form opened with.
+  const currentAssigneeRef = useRef<number | null>(taskToEdit?.assigned_to_id ?? null);
+  const expectedUpdatedAtRef = useRef<string | undefined>(taskToEdit?.updated_at);
 
   const isLoading = createTaskMutation.isPending || updateTaskMutation.isPending || updateTaskWithConflictsMutation.isPending || createRequirementsMutation.isPending;
 
@@ -275,7 +280,9 @@ const TaskModal = () => {
         tags: data.tags || [],
         amount_details: [],
         subtasks: validSubtasks,
-        assigned_to_id: isAdmin() ? (data.assigned_to_id !== undefined ? data.assigned_to_id : taskToEdit?.assigned_to_id) : undefined,
+        // Never sent here: the server's PUT would move the task (and its commission) without the admin seeing
+        // «ماذا سيحدث». A changed assignee goes through saveEdit's reassign step below.
+        assigned_to_id: undefined,
         requirements: localRequirements
           .filter(req => req.requirement_text && String(req.requirement_text).trim() !== '')
           .map(req => ({
@@ -285,25 +292,49 @@ const TaskModal = () => {
           })),
       };
 
-      const updatePayloadWithLocking = {
-        ...updatePayload,
-        expected_updated_at: taskToEdit.updated_at
+      const saveEdit = () => {
+        const updatePayloadWithLocking = {
+          ...updatePayload,
+          expected_updated_at: expectedUpdatedAtRef.current
+        };
+
+        updateTaskWithConflictsMutation.mutate({ id: taskToEdit.id, taskData: updatePayloadWithLocking }, {
+          onSuccess: (result) => {
+            if ('success' in result && result.success === false) {
+              const conflictResponse = result as ConflictResponse<PrepaidConflictData | TaskAmountConflictData | ConcurrentModificationData>;
+              handleConflictResponse(conflictResponse, updatePayload);
+              return;
+            }
+            toast.success(TOAST_MESSAGES.TASK_UPDATED);
+            closeModal();
+          },
+          onError: (error: any) => {
+            toast.error(TOAST_MESSAGES.ERROR, error?.response?.data?.message || TOAST_MESSAGES.OPERATION_FAILED);
+          }
+        });
       };
 
-      updateTaskWithConflictsMutation.mutate({ id: taskToEdit.id, taskData: updatePayloadWithLocking }, {
-        onSuccess: (result) => {
-          if ('success' in result && result.success === false) {
-            const conflictResponse = result as ConflictResponse<PrepaidConflictData | TaskAmountConflictData | ConcurrentModificationData>;
-            handleConflictResponse(conflictResponse, updatePayload);
-            return;
-          }
-          toast.success(TOAST_MESSAGES.TASK_UPDATED);
-          closeModal();
-        },
-        onError: (error: any) => {
-          toast.error(TOAST_MESSAGES.ERROR, error?.response?.data?.message || TOAST_MESSAGES.OPERATION_FAILED);
-        }
-      });
+      // "غير مكلف" never unassigned anything here (the server ignores a null assignee on PUT), so only a
+      // different employee counts as a change.
+      const newAssignee = isAdmin() && data.assigned_to_id ? Number(data.assigned_to_id) : null;
+      if (newAssignee !== null && newAssignee !== currentAssigneeRef.current) {
+        // Nothing is written until the admin confirms; cancelling the window leaves the form open and untouched.
+        openTaskImpact({
+          taskId: taskToEdit.id,
+          taskName: taskToEdit.task_name,
+          action: 'reassign',
+          to: newAssignee,
+          toName: employees.find(emp => emp.user_id === newAssignee)?.display_name,
+          onDone: (movedTask) => {
+            currentAssigneeRef.current = newAssignee;
+            if (movedTask?.updated_at) expectedUpdatedAtRef.current = movedTask.updated_at;
+            saveEdit();
+          },
+        });
+        return;
+      }
+
+      saveEdit();
     } else {
       const createPayload: TaskPayload = {
         client_id: data.client_id,
@@ -814,21 +845,26 @@ const TaskModal = () => {
         }}
       />
 
-      {/* Task History Modal */}
-      <TaskHistoryModal
-        isOpen={showTaskHistory}
-        onClose={() => setShowTaskHistory(false)}
-        clientName={currentClientDisplay?.name || ''}
-        clientId={currentClientDisplay?.id || 0}
-      />
+      {/* Task History Modal. Mounted only while open: these modals fetch in their own hooks,
+          so a hidden instance would request data (client_id=0) every time this form opens. */}
+      {showTaskHistory && (
+        <TaskHistoryModal
+          isOpen={showTaskHistory}
+          onClose={() => setShowTaskHistory(false)}
+          clientName={currentClientDisplay?.name || ''}
+          clientId={currentClientDisplay?.id || 0}
+        />
+      )}
 
       {/* Payment History Modal */}
-      <PaymentHistoryModal
-        isOpen={showPaymentHistory}
-        onClose={() => setShowPaymentHistory(false)}
-        clientName={currentClientDisplay?.name || ''}
-        clientId={currentClientDisplay?.id || 0}
-      />
+      {showPaymentHistory && (
+        <PaymentHistoryModal
+          isOpen={showPaymentHistory}
+          onClose={() => setShowPaymentHistory(false)}
+          clientName={currentClientDisplay?.name || ''}
+          clientId={currentClientDisplay?.id || 0}
+        />
+      )}
     </>
   );
 };

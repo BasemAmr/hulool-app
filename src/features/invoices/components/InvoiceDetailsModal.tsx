@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from '@/shared/ui/icons/WhatsAppIcon';
 import { sendPaymentReminder } from '@/shared/utils/whatsappUtils';
+import MovedToLabel, { isReadOnlyRow } from '@/shared/ui/primitives/MovedToLabel';
 
 interface InvoiceDetailsModalProps {
   invoiceId?: number;
@@ -73,6 +74,9 @@ const InvoiceDetailsModal = () => {
     }
     return <Badge variant="default" className="text-xs">معلقة</Badge>;
   };
+
+  // The invoice of a task that was moved to someone else (D2): a previous holder reads it, no payment or reminder
+  const readOnly = isReadOnlyRow(invoice);
 
   const handleRecordPayment = () => {
     if (invoice && invoice.remaining_amount > 0) {
@@ -130,6 +134,7 @@ const InvoiceDetailsModal = () => {
                 <FileText size={16} className="text-text-muted" />
                 <span className="text-text-secondary">رقم الفاتورة:</span>
                 <span className="font-bold font-mono">#{invoice.id}</span>
+                {readOnly && <MovedToLabel name={invoice.moved_to_name} />}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-text-secondary">الحالة:</span>
@@ -262,7 +267,7 @@ const InvoiceDetailsModal = () => {
             <Button variant="secondary" onClick={closeModal}>
               إغلاق
             </Button>
-            {Number(invoice.remaining_amount) > 0 && (
+            {!readOnly && Number(invoice.remaining_amount) > 0 && (
               isEmployeeView ? (
                 invoice.client?.phone && (
                   <Button

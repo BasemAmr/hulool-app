@@ -1,14 +1,15 @@
 import { useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 import { applyPageBackground } from '@/shared/utils/backgroundUtils';
 import { useToast } from '@/shared/hooks/useToast';
 
 // Import all necessary query hooks
 import { useGetClient } from '@/features/clients/api/clientQueries';
-import { useCancelTask, useGetTasks } from '@/features/tasks/api/taskQueries';
+import { useGetTasks } from '@/features/tasks/api/taskQueries';
 import { useGetClientReceivables } from '@/features/receivables/api/receivableQueries';
 import { useGetClientCredits } from '@/features/clients/api/clientCreditQueries';
 
@@ -17,7 +18,7 @@ import ClientProfileHeader from '@/features/clients/components/ClientProfileHead
 import AllTasksTable from '@/features/tasks/components/tables/AllTasksTable';
 import ClientReceivablesTable from '@/features/receivables/components/ClientReceivablesTable';
 import AccountLedgerTable from '@/features/invoices/components/AccountLedgerTable';
-import type { Task, StatementItem, TaskCancellationConflictData } from '@/api/types';
+import type { Task, StatementItem } from '@/api/types';
 import { useReceivablesPermissions } from '@/shared/hooks/useReceivablesPermissions';
 
 // Import export service
@@ -56,9 +57,6 @@ const ClientProfilePage = () => {
 
     const isLoading = isLoadingClient || isLoadingTasks || isLoadingCredits || (hasViewAllReceivablesPermission && isLoadingReceivables);
     const { success, error: showError } = useToast();
-
-    // Mutation hooks
-    const cancelTaskMutation = useCancelTask();
 
     // Export mutations
     const exportStatementMutation = useMutation({
@@ -100,9 +98,6 @@ const ClientProfilePage = () => {
         },
     });
 
-    const queryClient = useQueryClient();
-
-
     // --- Handlers ---
     const handleAddTask = () => {
         if (client) openModal('taskForm', { client });
@@ -124,42 +119,9 @@ const ClientProfilePage = () => {
 
     const handleEditTask = (task: Task) => openModal('taskForm', { taskToEdit: task });
 
+    // Cancelling a task can reverse a commission and an invoice: the admin sees «ماذا سيحدث» first.
     const handleCancelTask = (task: Task) => {
-        cancelTaskMutation.mutate({
-            id: task.id,
-            decisions: {
-                task_action: 'cancel'
-            }
-        }, {
-            onSuccess: (result) => {
-                // Check if it's a conflict response
-                if ('success' in result && result.success === false && result.code === 'task_cancellation_conflict') {
-                    const conflictData = result.data as TaskCancellationConflictData;
-                    // Open the task cancellation modal with conflict data
-                    openModal('taskCancellation', {
-                        taskId: task.id,
-                        analysisData: {
-                            task_id: conflictData.task_id,
-                            prepaid_receivable: conflictData.prepaid_receivable,
-                            main_receivable: conflictData.main_receivable,
-                            total_funds_involved: conflictData.total_funds_involved
-                        },
-                        onResolved: () => {
-                            success(TOAST_MESSAGES.TASK_CANCELLED);
-                            queryClient.invalidateQueries({ queryKey: ['dashboard', 'clientsWithActiveTasks'] });
-                        }
-                    });
-                    return;
-                }
-
-                // It's a successful cancellation
-                success(TOAST_MESSAGES.TASK_CANCELLED);
-                queryClient.invalidateQueries({ queryKey: ['dashboard', 'clientsWithActiveTasks'] });
-            },
-            onError: (err: any) => {
-                showError(TOAST_MESSAGES.OPERATION_FAILED, err.message);
-            }
-        });
+        openTaskImpact({ taskId: task.id, taskName: task.task_name, action: 'cancel' });
     };
 
     const handleShowRequirements = (task: Task) => openModal('requirements', { task });

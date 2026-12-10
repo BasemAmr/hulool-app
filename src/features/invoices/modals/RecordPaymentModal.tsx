@@ -30,6 +30,7 @@ import {
 import AccountPickerCard, { type PickerValue } from '@/features/financials/components/AccountPickerCard';
 import { useGetAccountsByType } from '@/features/financials/api/financialCenterQueries';
 import { useGetMyTreasuryAccounts, useGetCategoryMetadata } from '@/features/financials/api/treasuryQueries';
+import { useDataScope } from '@/features/auth/hooks/useEmployeeSettings';
 
 // ========================================
 // Types
@@ -80,7 +81,10 @@ const RecordPaymentModal: React.FC = () => {
   const { data: clientsData } = useGetAccountsByType('client', {}, true);
   const { data: permittedAccounts, isLoading: treasuryAccountsLoading } = useGetMyTreasuryAccounts();
   const { data: categoryMetadata } = useGetCategoryMetadata();
-  const { data: employeesRaw } = useGetAccountsByType('employee', {}, true);
+  // The employee list is the company's: the server refuses it to a «بياناته فقط» employee, and this picker
+  // excludes employees anyway (excludeKinds below), so he does not ask for it.
+  const isRestricted = useDataScope() === 'own';
+  const { data: employeesRaw } = useGetAccountsByType('employee', {}, !isRestricted);
 
   const clients = useMemo(() => clientsData?.accounts ?? [], [clientsData]);
   const employees = useMemo(() => employeesRaw?.accounts ?? [], [employeesRaw]);

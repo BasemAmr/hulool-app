@@ -112,7 +112,9 @@ const RecentClientsReceivablesPanel: React.FC = () => {
   // Guarded on `pagination` being present: while the NEXT page is loading, React Query
   // hands back undefined data, and an unguarded check would snap the page back to 1.
   useEffect(() => {
-    if (pagination && page > pagination.total_pages) setPage(pagination.total_pages);
+    // total_pages is 0 when there are no rows; clamping to 0 would request page=0.
+    const lastPage = pagination ? Math.max(1, pagination.total_pages) : 1;
+    if (pagination && page > lastPage) setPage(lastPage);
   }, [pagination, page]);
 
   // Transform invoices and payouts to display format

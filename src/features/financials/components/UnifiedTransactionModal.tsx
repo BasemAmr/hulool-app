@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import type { AccountType } from '@/api/types';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { useDataScope } from '@/features/auth/hooks/useEmployeeSettings';
 
 // ========================================
 // Configuration / Feature Flags
@@ -153,7 +154,10 @@ const UnifiedTransactionModal = () => {
   const { data: clientsData } = useGetAccountsByType('client', {}, isVisible);
   const { data: treasuryData } = useGetTreasuryAccounts();
   const { data: categoryMetadata } = useGetCategoryMetadata();
-  const { data: employeesRaw } = useGetAccountsByType('employee', {}, isVisible);
+  // A «بياناته فقط» employee is refused the company's employee list, so he neither asks for it nor gets the
+  // employee choice in the picker (see excludeKinds below).
+  const isRestricted = useDataScope() === 'own';
+  const { data: employeesRaw } = useGetAccountsByType('employee', {}, isVisible && !isRestricted);
 
   const clients = useMemo(() => clientsData?.accounts ?? [], [clientsData]);
   const employees = useMemo(() => employeesRaw?.accounts ?? [], [employeesRaw]);
@@ -690,7 +694,10 @@ const UnifiedTransactionModal = () => {
                 presetKind={null}
                 isVisible={isVisible}
                 isRowWide={true}
-                excludeKinds={preselectedKind && preselectedKind !== 'other' ? [preselectedKind] : []}
+                excludeKinds={[
+                  ...(preselectedKind && preselectedKind !== 'other' ? [preselectedKind] : []),
+                  ...(isRestricted ? (['employee'] as PickerKind[]) : []),
+                ]}
               />
               {fromName && toName && (
                 <div className={`rounded-lg border px-3 py-2 text-xs font-bold ${

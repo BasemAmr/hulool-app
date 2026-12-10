@@ -57,13 +57,17 @@ const ClientSearchCombobox = ({
   const { data: selectedClientData } = useGetClient(Number(value));
 
   const clients = clientsData?.accounts || [];
+  // The balance lives on the account row; the /clients/{id} record has none, so reading it there
+  // always showed 0.00. When the account is not in the current results the balance is unknown,
+  // and is left undefined rather than shown as a false zero.
+  const selectedAccount = clients.find((c) => String(c.id) === value);
   const selectedClient = selectedClientData
     ? {
         id: selectedClientData.id,
         name: selectedClientData.name,
-        balance: (selectedClientData as any).balance ?? 0,
+        balance: selectedAccount?.balance,
       }
-    : clients.find((c) => String(c.id) === value);
+    : selectedAccount;
 
   // Keep selected client in list even when searching
   const displayClients = selectedClient && !clients.find((c) => String(c.id) === value)
@@ -121,9 +125,11 @@ const ClientSearchCombobox = ({
                   >
                     <div className="flex-1">
                       <div className="font-medium">{client.name}</div>
-                      <div className="text-xs text-text-primary/50">
-                        Balance: {new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(client.balance)} SAR
-                      </div>
+                      {client.balance !== undefined && (
+                        <div className="text-xs text-text-primary/50">
+                          Balance: {new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(client.balance)} SAR
+                        </div>
+                      )}
                     </div>
                     <Check
                       className={cn(

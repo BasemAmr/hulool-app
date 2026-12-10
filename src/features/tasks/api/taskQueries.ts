@@ -144,9 +144,17 @@ const restoreTask = async ({ id }: { id: number }): Promise<Task> => {
   return data.data;
 };
 
-// API function to assign task
-const assignTask = async ({ id, assigned_to_id }: { id: number; assigned_to_id: number | null }): Promise<Task> => {
-  const { data } = await apiClient.put<ApiResponse<Task>>(`/tasks/${id}/assign`, { assigned_to_id });
+// Admin: move a task to another employee, or take it off its holder. Only the «ماذا سيحدث» window calls this.
+// - to + !useAssignRoute: POST /tasks/{id}/reassign (any status; a task with a live commission loses it and goes back to review)
+// - to + useAssignRoute:  PUT /tasks/{id}/assign (New/Deferred only; also sends the "task assigned" notification)
+// - to = null:            PUT /tasks/{id}/assign {assigned_to_id: null}
+const reassignTask = async ({ id, to, useAssignRoute }: { id: number; to: number | null; useAssignRoute?: boolean }): Promise<any> => {
+  if (to !== null && !useAssignRoute) {
+    const { data } = await apiClient.post(`/tasks/${id}/reassign`, { to });
+    if (!data.success) throw new Error(data.message || 'Failed to reassign task');
+    return data.data?.task ?? data.data;
+  }
+  const { data } = await apiClient.put<ApiResponse<Task>>(`/tasks/${id}/assign`, { assigned_to_id: to });
   if (!data.success) throw new Error(data.message || 'Failed to assign task');
   return data.data;
 };
@@ -157,21 +165,6 @@ const unassignTask = async (id: number): Promise<Task> => {
   if (!data.success) throw new Error(data.message || 'Failed to unassign task');
   return data.data;
 };
-
-// API function to validate restore task
-const validateRestoreTask = async (id: number): Promise<any> => {
-  const { data } = await apiClient.post(`/tasks/${id}/validate-restore`);
-  if (!data.success) throw new Error(data.message || 'Failed to validate restore task');
-  return data.data; // Expected to contain { allowed, consequences }
-};
-
-// API function to validate cancel task (for completed tasks)
-const validateCancelTask = async (id: number): Promise<any> => {
-  const { data } = await apiClient.post(`/tasks/${id}/validate-cancel`);
-  if (!data.success) throw new Error(data.message || 'Failed to validate cancel task');
-  return data.data; // Expected to contain { allowed, consequences }
-};
-
 
 // API function to resolve prepaid change conflicts
 const resolvePrepaidChange = async ({ id, new_prepaid_amount, decisions }: {
@@ -299,10 +292,11 @@ const fetchPendingReviewTasksWithInvoices = async (): Promise<PendingReviewTasks
 
 
 // --- React Query Hooks ---
-export const useGetTasks = (filters: TaskFilters) => {
+export const useGetTasks = (filters: TaskFilters, options?: { enabled?: boolean }) => {
   return useQuery({
     queryKey: ['tasks', filters],
     queryFn: () => fetchTasks(filters),
+    enabled: options?.enabled ?? true,
     placeholderData: (previousData) => previousData, // Keep previous data while fetching new
     staleTime: 30 * 1000, // Keep data fresh for 30 seconds
     refetchInterval: 20 * 1000, // Refetch every 20 seconds
@@ -553,15 +547,20 @@ export const useCreateRequirements = () => {
   });
 };
 
-export const useAssignTask = () => {
+export const useReassignTask = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: assignTask,
-    onSuccess: (updatedTask: Task) => {
-      queryClient.invalidateQueries({ queryKey: ['task', updatedTask.id] });
+    mutationFn: reassignTask,
+    onSuccess: (_result, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['task', id] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-tags'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['employee'] }); // Invalidate employee tasks
+      queryClient.invalidateQueries({ queryKey: ['employee'] }); // employee-facing task lists
+      queryClient.invalidateQueries({ queryKey: ['employees'] }); // employee ledgers and balances (reversal lines)
+      queryClient.invalidateQueries({ queryKey: ['admin'] }); // admin employee profile tables
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
     },
   });
 };
@@ -781,6 +780,8 @@ export const useCancelTask = () => {
         // Employee-related invalidations
         queryClient.invalidateQueries({ queryKey: ['employee'] });
         queryClient.invalidateQueries({ queryKey: ['employees'] });
+        queryClient.invalidateQueries({ queryKey: ['admin'] }); // admin employee profile tables
+        queryClient.invalidateQueries({ queryKey: ['account'] });
       }
       // If it's a conflict response, we don't invalidate queries yet
     },
@@ -1231,6 +1232,10 @@ export const useRestoreTask = () => {
       // Employee-related invalidations
       queryClient.invalidateQueries({ queryKey: ['employee'] });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
+      // A restore reverses the commission (a reversal line in the employee's ledger) and reopens the invoice side
+      queryClient.invalidateQueries({ queryKey: ['admin'] }); // admin employee profile tables
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
     }
   });
 };
@@ -1334,14 +1339,35 @@ export const useRemoveTaskUrgent = () => {
   });
 };
 
-export const useValidateRestoreTask = () => {
-  return useMutation({
-    mutationFn: validateRestoreTask
-  });
+// --- «ماذا سيحدث»: what restore, cancel or reassign would do (POST /tasks/{id}/impact, a dry run) ---
+
+export interface TaskImpactLine {
+  kind: string;
+  text_ar: string;
+  amount?: number;
+}
+
+export type TaskImpactQuery = { taskId: number; action: 'restore' | 'cancel' | 'reassign'; to?: number | null };
+
+const fetchTaskImpact = async ({ taskId, action, to }: TaskImpactQuery): Promise<TaskImpactLine[]> => {
+  const { data } = await apiClient.post<ApiResponse<TaskImpactLine[]>>(
+    `/tasks/${taskId}/impact`,
+    action === 'reassign' ? { action, to } : { action }
+  );
+  if (!data.success) throw new Error(data.message || 'Failed to compute the impact');
+  return Array.isArray(data.data) ? data.data : [];
 };
 
-export const useValidateCancelTask = () => {
-  return useMutation({
-    mutationFn: validateCancelTask
+// Never cached: the list must describe the task as it is right now, and the same window can be reopened.
+export const useTaskImpact = (query: TaskImpactQuery | null) => {
+  return useQuery({
+    queryKey: ['task-impact', query?.taskId, query?.action, query?.to ?? null],
+    queryFn: () => fetchTaskImpact(query!),
+    enabled: !!query,
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 };

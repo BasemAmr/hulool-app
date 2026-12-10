@@ -1,9 +1,10 @@
 // Admin view of employee invoices panel - Excel-style bordered table
 import React from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { CreditCard, RotateCcw } from 'lucide-react';
 import apiClient from '@/api/client';
 import { useModalStore } from '@/shared/stores/modalStore';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 import WhatsAppIcon from '@/shared/ui/icons/WhatsAppIcon';
 import { sendPaymentReminder } from '@/shared/utils/whatsappUtils';
 
@@ -37,7 +38,6 @@ interface Invoice {
 
 const AdminEmployeeInvoicesPanel: React.FC<AdminEmployeeInvoicesPanelProps> = ({ employeeId }) => {
   const { openModal } = useModalStore();
-  const queryClient = useQueryClient();
 
   // Fetch invoices for this employee using admin endpoint
   const { data: invoicesData, isLoading } = useQuery({
@@ -56,19 +56,6 @@ const AdminEmployeeInvoicesPanel: React.FC<AdminEmployeeInvoicesPanelProps> = ({
   });
 
   const invoices: Invoice[] = invoicesData?.invoices || [];
-
-  const restoreTaskMutation = useMutation({
-    mutationFn: async (taskId: number) => {
-      const response = await apiClient.put(`/tasks/${taskId}/status`, {
-        status: 'New'
-      });
-      return response.data;
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'employee', employeeId, 'invoices'] });
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'employee', employeeId, 'tasks'] });
-    },
-  });
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -103,7 +90,13 @@ const AdminEmployeeInvoicesPanel: React.FC<AdminEmployeeInvoicesPanelProps> = ({
   const handleRestoreToNew = (invoice: Invoice) => {
     const taskId = invoice.task?.id || invoice.task_id;
     if (!taskId) return;
-    restoreTaskMutation.mutate(taskId);
+    // Restoring a task can reverse its commission: «ماذا سيحدث» first. The window refreshes this panel's
+    // invoices and tasks (['admin'] queries) once the restore has gone through.
+    openTaskImpact({
+      taskId,
+      taskName: invoice.task?.task_name || invoice.task_name || invoice.description,
+      action: 'restore',
+    });
   };
 
   if (isLoading) {
@@ -215,7 +208,6 @@ const AdminEmployeeInvoicesPanel: React.FC<AdminEmployeeInvoicesPanelProps> = ({
                           {invoice.task_id && (
                             <button
                               onClick={() => handleRestoreToNew(invoice)}
-                              disabled={restoreTaskMutation.isPending}
                               className="p-1 text-status-warning-text hover:bg-status-warning-bg rounded transition-colors disabled:opacity-50 disabled:pointer-events-none"
                               title="استعادة إلى جديد"
                             >

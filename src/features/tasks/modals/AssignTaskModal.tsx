@@ -3,10 +3,9 @@ import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import type { Task } from '@/api/types';
-import { useGetEmployeesForSelection, useAssignTask } from '@/features/employees/api/employeeQueries';
+import { useGetEmployeesForSelection } from '@/features/employees/api/employeeQueries';
 import { useModalStore } from '@/shared/stores/modalStore';
-import { useToast } from '@/shared/hooks/useToast';
-import { TOAST_MESSAGES } from '@/shared/constants/toastMessages';
+import { openTaskImpact } from '@/shared/stores/taskImpactStore';
 
 import BaseModal from '@/shared/ui/layout/BaseModal';
 import Button from '@/shared/ui/primitives/Button';
@@ -31,14 +30,11 @@ interface AssignTaskForm {
 
 const AssignTaskModal = () => {
   const { t } = useTranslation();
-  const { success, error } = useToast();
-  
   const closeModal = useModalStore((state) => state.closeModal);
   const props = useModalStore((state) => state.props as AssignTaskModalProps);
   const { task } = props;
 
   const { data: employees = [], isLoading: isLoadingEmployees } = useGetEmployeesForSelection();
-  const assignTaskMutation = useAssignTask();
 
   const {
     control,
@@ -67,25 +63,39 @@ const AssignTaskModal = () => {
     return employee ? employee.display_name : 'Unknown Employee';
   };
 
+  // Saving never writes by itself: it opens «ماذا سيحدث», which makes the call when the admin confirms.
   const onSubmit = (data: AssignTaskForm) => {
     if (!task) return;
 
-    // Prepare payload
-    assignTaskMutation.mutate(
-      {
+    const newAssignee = data.assigned_to_id ?? null;
+    const currentAssignee = task.assigned_to_id ?? null;
+    if (newAssignee === currentAssignee) {
+      closeModal(); // nothing changes
+      return;
+    }
+
+    if (newAssignee === null) {
+      openTaskImpact({
         taskId: task.id,
-        assignedToId: data.assigned_to_id,
-      },
-      {
-        onSuccess: () => {
-          success(TOAST_MESSAGES.TASK_ASSIGNED);
-          closeModal();
-        },
-        onError: (err: any) => {
-          error(TOAST_MESSAGES.OPERATION_FAILED, err.message);
-        },
-      }
-    );
+        taskName: task.task_name,
+        action: 'unassign',
+        onDone: () => closeModal(),
+      });
+      return;
+    }
+
+    const newName = employees.find(emp => emp.user_id === newAssignee)?.display_name;
+    openTaskImpact({
+      taskId: task.id,
+      taskName: task.task_name,
+      action: 'reassign',
+      to: newAssignee,
+      toName: newName,
+      // This modal is only offered for New/Deferred tasks (no commission possible). They keep the assign
+      // route, which also sends the employee the "task assigned" notification that /reassign does not.
+      useAssignRoute: task.status === 'New' || task.status === 'Deferred',
+      onDone: () => closeModal(),
+    });
   };
 
   if (!task) {

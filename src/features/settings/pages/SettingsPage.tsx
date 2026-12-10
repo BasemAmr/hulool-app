@@ -1,9 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Upload, X, Settings, Image as ImageIcon } from 'lucide-react';
+import apiClient from '@/api/client';
 import { useToast } from '@/shared/hooks/useToast';
 import { setPageBackground, removePageBackground, getPageBackground } from '@/shared/utils/backgroundUtils';
 import EmployeeAccountsManagement from '@/features/employees/settings/EmployeeAccountsManagement';
+import EmployeeUiFlagsTable from '@/features/employees/settings/EmployeeUiFlagsTable';
 // import { useAuthStore } from '@/features/auth/store/authStore';
 
 interface BackgroundSettings {
@@ -48,30 +50,10 @@ const SettingsPage: React.FC = () => {
 
     // Use the custom API endpoint from our plugin
     const wpApiUrl = import.meta.env.VITE_API_MEDIA_URL || `${window.location.origin}/wordpress`;
-    const authStorage = localStorage.getItem('hulool-auth-storage');
-    if (!authStorage) {
-      throw new Error('Authentication not found');
-    }
-
-    const { state } = JSON.parse(authStorage);
-    if (!state?.token) {
-      throw new Error('Authentication token not found');
-    }
-
-    const response = await fetch(`${wpApiUrl}/wp-json/hulool/v1/media/upload`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${state.token}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Upload failed');
-    }
-
-    const result = await response.json();
+    // apiClient adds the auth header and gets the same 401/403 handling as every other call.
+    // The absolute URL makes axios ignore its tm/v1 baseURL, since this route is hulool/v1.
+    const response = await apiClient.post(`${wpApiUrl}/wp-json/hulool/v1/media/upload`, formData);
+    const result = response.data;
     return result.source_url || result.url;
   };
 
@@ -151,6 +133,11 @@ const SettingsPage: React.FC = () => {
         {/* Employee Accounts Management Section */}
         <div className="rounded-lg border bg-card p-6">
           <EmployeeAccountsManagement />
+        </div>
+
+        {/* Per-employee screen switches */}
+        <div className="rounded-lg border bg-card p-6">
+          <EmployeeUiFlagsTable />
         </div>
 
         {/* Page Backgrounds Section */}
