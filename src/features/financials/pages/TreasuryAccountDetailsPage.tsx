@@ -288,12 +288,13 @@ export const TreasuryAccountDetailsPage = () => {
     }
   }, [commissionConfig, accountId, account?.metadata]);
 
-  // If this account is designated for employee commissions, redirect to the custom commissions view
+  // If this account is designated for employee commissions, redirect to the custom commissions view.
+  // Employees have their own route to it: the financial-center one is admin only.
   useEffect(() => {
     if (isDesignatedCommissionExpense && accountId) {
-      navigate(`/financial-center/commission-accounts/${accountId}`, { replace: true });
+      navigate(`${isAdmin ? '/financial-center' : '/employee'}/commission-accounts/${accountId}`, { replace: true });
     }
-  }, [isDesignatedCommissionExpense, accountId, navigate]);
+  }, [isDesignatedCommissionExpense, accountId, isAdmin, navigate]);
 
   const { data: historyData, isLoading: isLoadingHistory, error: historyError } = useGetAccountHistory('treasury', accountId, page, {
     start_date: filters.start_date,
