@@ -147,7 +147,7 @@ const EmployeeNavbar = () => {
     });
   }, [myTreasuryAccounts]);
 
-  const match = location.pathname.match(/\/employee\/treasury-accounts\/(\d+)/);
+  const match = location.pathname.match(/\/employee\/(?:treasury|commission)-accounts\/(\d+)/);
   const activeAccountId = match ? match[1] : null;
   const isCashboxActive = activeAccountId ? cashboxAccounts.some((a) => String(a.id) === activeAccountId) : false;
   const isBankActive = activeAccountId ? bankAccounts.some((a) => String(a.id) === activeAccountId) : false;
@@ -389,6 +389,18 @@ const EmployeeNavbar = () => {
               align="end"
               className="w-56 text-right z-[9999] nav-dropdown-panel rounded-xl p-1.5 backdrop-blur-md"
             >
+              {/* The navigation bar is hidden on phones, so its حسابات أخرى are listed here. */}
+              {otherAccounts.length > 0 && (
+                <div className="md:hidden">
+                  <div className="px-3 pt-1.5 pb-1 text-[11px] font-bold opacity-70">حسابات أخرى</div>
+                  {otherAccounts.map((account) => (
+                    <DropdownMenuItem key={account.id} asChild className="cursor-pointer py-2 px-3 text-xs font-bold rounded-lg nav-dropdown-item">
+                      <Link to={`/employee/treasury-accounts/${account.id}`}>{account.name}</Link>
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator className="my-1" style={{ backgroundColor: 'var(--token-navbar-dropdown-divider)' }} />
+                </div>
+              )}
               <FontSizeToggleButton variant="menu-item" />
               <DropdownMenuSeparator className="my-1" style={{ backgroundColor: 'var(--token-navbar-dropdown-divider)' }} />
               <DropdownMenuItem asChild className="cursor-pointer flex flex-row-reverse justify-end gap-2.5 py-2 px-3 text-xs font-bold rounded-lg nav-dropdown-item">

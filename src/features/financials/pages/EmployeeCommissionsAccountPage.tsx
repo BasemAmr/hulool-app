@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useGetTreasuryAccount } from '../api/treasuryQueries';
+import { useGetMyTreasuryAccounts, useGetTreasuryAccount } from '../api/treasuryQueries';
 import { useDeleteTransaction } from '../api/accountQueries';
 import { useCommissionLedger } from '../api/commissionLedgerQueries';
 import type { CommissionLedgerRow } from '../api/commissionLedgerQueries';
@@ -267,6 +267,10 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
   const { data: account, isLoading: isLoadingAccount, error: accountError } = useGetTreasuryAccount(accountId);
   useDocumentTitle(account?.name ? `عمولات: ${account.name}` : 'كشف عمولات الموظفين');
 
+  // Same rule the server applies: an employee posts on this account only with «معاملات» on it.
+  const { data: myAccounts = [] } = useGetMyTreasuryAccounts();
+  const canTransact = isAdmin || myAccounts.some((mine) => Number(mine.id) === accountId && mine.can_transact);
+
   const { data: employees = [] } = useGetEmployeesForSelection();
 
   const selectedEmployees = useMemo(
@@ -337,7 +341,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
   };
 
   const handleBack = () => {
-    navigate('/financial-center/treasury-accounts');
+    navigate(isAdmin ? '/financial-center/treasury-accounts' : '/employee/accounts');
   };
 
   return (
@@ -456,49 +460,53 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
 
               {/* Transactions Buttons targeting this account: Qabd, Sarf, and Settlement */}
               <div className="flex items-center gap-1.5 ms-2 shrink-0">
-                <Button
-                  variant="outline-success"
-                  size="sm"
-                  className="h-8 font-bold flex items-center gap-1 text-xs cursor-pointer"
-                  onClick={() =>
-                    openModal('unifiedTransaction', {
-                      title: 'سند قبض',
-                      defaultFromCardType: 'employee',
-                      defaultFromAccountId: singleEmployeeId,
-                      defaultFromAccountName: singleEmployeeName,
-                      defaultToCardType: 'treasury',
-                      defaultToAccountId: String(accountId),
-                      defaultToAccountName: account?.name,
-                      lockDirection: false,
-                    })
-                  }
-                  title="تسجيل سند قبض في هذا الحساب"
-                >
-                  <TrendingUp size={13} />
-                  <span>سند قبض</span>
-                </Button>
+                {canTransact && (
+                  <>
+                    <Button
+                      variant="outline-success"
+                      size="sm"
+                      className="h-8 font-bold flex items-center gap-1 text-xs cursor-pointer"
+                      onClick={() =>
+                        openModal('unifiedTransaction', {
+                          title: 'سند قبض',
+                          defaultFromCardType: 'employee',
+                          defaultFromAccountId: singleEmployeeId,
+                          defaultFromAccountName: singleEmployeeName,
+                          defaultToCardType: 'treasury',
+                          defaultToAccountId: String(accountId),
+                          defaultToAccountName: account?.name,
+                          lockDirection: false,
+                        })
+                      }
+                      title="تسجيل سند قبض في هذا الحساب"
+                    >
+                      <TrendingUp size={13} />
+                      <span>سند قبض</span>
+                    </Button>
 
-                <Button
-                  variant="outline-danger"
-                  size="sm"
-                  className="h-8 font-bold flex items-center gap-1 text-xs cursor-pointer"
-                  onClick={() =>
-                    openModal('unifiedTransaction', {
-                      title: 'سند صرف',
-                      defaultFromCardType: 'treasury',
-                      defaultFromAccountId: String(accountId),
-                      defaultFromAccountName: account?.name,
-                      defaultToCardType: 'employee',
-                      defaultToAccountId: singleEmployeeId,
-                      defaultToAccountName: singleEmployeeName,
-                      lockDirection: false,
-                    })
-                  }
-                  title="تسجيل سند صرف من هذا الحساب"
-                >
-                  <TrendingDown size={13} />
-                  <span>سند صرف</span>
-                </Button>
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      className="h-8 font-bold flex items-center gap-1 text-xs cursor-pointer"
+                      onClick={() =>
+                        openModal('unifiedTransaction', {
+                          title: 'سند صرف',
+                          defaultFromCardType: 'treasury',
+                          defaultFromAccountId: String(accountId),
+                          defaultFromAccountName: account?.name,
+                          defaultToCardType: 'employee',
+                          defaultToAccountId: singleEmployeeId,
+                          defaultToAccountName: singleEmployeeName,
+                          lockDirection: false,
+                        })
+                      }
+                      title="تسجيل سند صرف من هذا الحساب"
+                    >
+                      <TrendingDown size={13} />
+                      <span>سند صرف</span>
+                    </Button>
+                  </>
+                )}
 
                 {isAdmin && (
                   <DropdownMenu dir="rtl">
