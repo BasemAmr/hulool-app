@@ -1,10 +1,12 @@
 import ExcelJS from 'exceljs';
-import { COLORS, addReportHeader, applyStandardBalanceFormatting, saveWorkbook, setupWorksheet, styles } from './excelStyles';
+import { COLORS, addReportHeader, saveWorkbook, setupWorksheet, styles } from './excelStyles';
 import { COMMISSION_LEDGER_HEADERS } from '@/features/financials/utils/commissionLedgerLines';
 import type { CommissionLedgerReport } from '@/features/financials/utils/commissionLedgerLines';
 
 const COLUMNS = COMMISSION_LEDGER_HEADERS.length;
-const FILLS: Record<string, string> = { opening: 'FFF3F4F6', subtotal: 'FFDCE6F1', total: 'FFB8CCE4' };
+const FILLS: Record<string, string> = { month: 'FFF3F4F6', subtotal: 'FFDCE6F1', total: 'FFB8CCE4', figure: 'FFF3F4F6', balance: 'FFB8CCE4' };
+// Task amount, task cost, net profit, commission: same colours as the screen.
+const AMOUNT_COLORS = ['FF111827', 'FFB91C1C', 'FF15803D', 'FF3DA35D'];
 
 export async function exportCommissionLedgerExcel(report: CommissionLedgerReport): Promise<void> {
   const workbook = new ExcelJS.Workbook();
@@ -32,22 +34,21 @@ export async function exportCommissionLedgerExcel(report: CommissionLedgerReport
   for (const line of report.lines) {
     const isRow = line.kind === 'row';
     const [year, month, day] = line.date.split('-');
-    // The opening line carries only a balance, so its amount cells stay empty.
-    const amounts = line.kind === 'opening'
-      ? [null, null, null, null, null]
-      : [line.task_amount, line.expense_amount, line.net_amount, line.commission, line.settled];
-    const row = sheet.addRow([isRow ? `${day}/${month}/${year}` : '', line.employee_name, line.description, ...amounts, line.balance]);
+    const row = sheet.addRow([isRow ? `${day}/${month}/${year}` : '', line.employee_name, line.description, ...line.amounts]);
     row.eachCell({ includeEmpty: true }, (cell, column) => {
       cell.border = border;
-      cell.font = { name: 'Calibri', size: 11, bold: !isRow || column === 7 };
+      const amount = column > 3 ? line.amounts[column - 4] : null;
+      cell.font = {
+        name: 'Calibri', size: 11, bold: !isRow || column === 7,
+        ...(amount !== null && { color: { argb: amount < 0 ? AMOUNT_COLORS[1] : AMOUNT_COLORS[column - 4] } }),
+      };
       cell.alignment = { horizontal: column === 3 && isRow ? 'right' : 'center', vertical: 'middle', wrapText: column === 3 };
       if (column > 3) cell.numFmt = '#,##0.00';
       if (!isRow) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILLS[line.kind] } };
     });
-    applyStandardBalanceFormatting(row.getCell(COLUMNS), line.balance, border);
     if (!isRow) row.height = 24;
   }
 
-  [13, 20, 55, 14, 14, 14, 14, 14, 16].forEach((width, index) => { sheet.getColumn(index + 1).width = width; });
+  [13, 20, 60, 16, 16, 16, 16].forEach((width, index) => { sheet.getColumn(index + 1).width = width; });
   await saveWorkbook(workbook, `كشف_عمولات_${report.accountName}`.replace(/[\s\\/:*?"<>|]+/g, '_'));
 }
