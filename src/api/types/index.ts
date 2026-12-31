@@ -1837,6 +1837,7 @@ export interface UpdateUserProfileRequest {
   can_make_transactions?: boolean;
   data_scope?: DataScope;          // admin only
   ui_flags?: UiFlags;              // partial: only the keys sent change
+  commission_rate?: number;         // admin only, 0-100; applies to commissions calculated from now on
 }
 
 /**

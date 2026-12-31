@@ -33,7 +33,7 @@ const TYPE_STYLES: Record<string, string> = {
 };
 
 const EmployeeAccountsManagement = () => {
-    const [editingField, setEditingField] = useState<{ id: number; field: 'display_name' | 'phone' } | null>(null);
+    const [editingField, setEditingField] = useState<{ id: number; field: 'display_name' | 'phone' | 'commission_rate' } | null>(null);
     const [editValue, setEditValue] = useState('');
 
     // Admin reset password dialog state
@@ -55,6 +55,8 @@ const EmployeeAccountsManagement = () => {
     const hasTmManageEmployees = hasManageOptions || isElevated || currentUser?.capabilities?.tm_manage_users || false;
     // Only admin sets «نطاق الرؤية»; «مدير موظف» may open this page but the server refuses the change (403)
     const canSetDataScope = hasManageOptions || currentUser?.type === 'admin';
+    // Same rule for «نسبة العمولة»: only admin edits it, the server answers 403 to «مدير موظف»
+    const canSetCommissionRate = canSetDataScope;
 
     const handleCreateEmployee = async (data: CreateEmployeeAccountRequest) => {
         try {
@@ -72,7 +74,7 @@ const EmployeeAccountsManagement = () => {
         }
     };
 
-    const startEditing = (id: number, field: 'display_name' | 'phone', currentValue: string) => {
+    const startEditing = (id: number, field: 'display_name' | 'phone' | 'commission_rate', currentValue: string) => {
         setEditingField({ id, field });
         setEditValue(currentValue);
     };
@@ -91,6 +93,26 @@ const EmployeeAccountsManagement = () => {
                 showError('رقم الهاتف غير صالح. يجب أن يكون 7-15 رقم.');
                 return;
             }
+        }
+
+        if (editingField.field === 'commission_rate') {
+            const rate = Number(editValue.trim());
+            if (editValue.trim() === '' || !Number.isFinite(rate) || rate < 0 || rate > 100) {
+                showError('نسبة العمولة يجب أن تكون رقماً بين 0 و 100');
+                return;
+            }
+            try {
+                await updateUserProfile.mutateAsync({
+                    userId: editingField.id,
+                    commission_rate: Math.round(rate * 100) / 100,
+                });
+                setEditingField(null);
+                setEditValue('');
+                success('تم تحديث نسبة العمولة. تسري على العمولات القادمة');
+            } catch (err: any) {
+                showError(err.response?.data?.message || 'فشل تحديث نسبة العمولة');
+            }
+            return;
         }
 
         try {
@@ -269,6 +291,9 @@ const EmployeeAccountsManagement = () => {
                                     نطاق الرؤية
                                 </th>
                                 <th className="px-4 py-3 text-center text-sm font-semibold text-foreground border-b border-border">
+                                    نسبة العمولة
+                                </th>
+                                <th className="px-4 py-3 text-center text-sm font-semibold text-foreground border-b border-border">
                                     الإجراءات
                                 </th>
                             </tr>
@@ -399,6 +424,52 @@ const EmployeeAccountsManagement = () => {
                                                 <option value="all">{DATA_SCOPE_LABELS.all}</option>
                                                 <option value="own">{DATA_SCOPE_LABELS.own}</option>
                                             </select>
+                                        )}
+                                    </td>
+
+                                    {/* Commission rate: admin edits inline; applies to commissions calculated from now on */}
+                                    <td className="px-4 py-3 text-sm border-b border-border text-center">
+                                        {employee.commission_rate == null ? (
+                                            <span className="text-foreground/40">—</span>
+                                        ) : editingField?.id === employee.id && editingField.field === 'commission_rate' ? (
+                                            <div className="flex items-center gap-1 justify-center">
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={100}
+                                                    step="0.01"
+                                                    value={editValue}
+                                                    onChange={(e) => setEditValue(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') saveEdit();
+                                                        if (e.key === 'Escape') cancelEditing();
+                                                    }}
+                                                    className="w-20 px-2 py-1 text-sm border border-border rounded bg-muted/50 text-center"
+                                                    aria-label={`نسبة العمولة - ${employee.display_name}`}
+                                                    autoFocus
+                                                    dir="ltr"
+                                                />
+                                                <span className="text-xs text-foreground/60">%</span>
+                                                <Button variant="outline-success" size="sm" onClick={saveEdit} disabled={updateUserProfile.isPending}>
+                                                    <Save className="h-3 w-3" />
+                                                </Button>
+                                                <Button variant="outline-danger" size="sm" onClick={cancelEditing}>
+                                                    <X className="h-3 w-3" />
+                                                </Button>
+                                            </div>
+                                        ) : canSetCommissionRate ? (
+                                            <button
+                                                onClick={() => startEditing(employee.id, 'commission_rate', String(employee.commission_rate))}
+                                                className="text-primary hover:underline cursor-pointer"
+                                                dir="ltr"
+                                                title="تعديل نسبة العمولة"
+                                            >
+                                                {employee.commission_rate}%
+                                            </button>
+                                        ) : (
+                                            <span dir="ltr" title="تغيير نسبة العمولة متاح للمدير فقط">
+                                                {employee.commission_rate}%
+                                            </span>
                                         )}
                                     </td>
 
