@@ -1,3 +1,4 @@
+import { serialLabel } from '@/shared/serial/serialNumber';
 import type { CommissionFigures, CommissionLedger, CommissionLedgerRow } from '../api/commissionLedgerQueries';
 
 /**
@@ -8,6 +9,8 @@ export interface CommissionLedgerLine extends CommissionFigures {
   kind: 'opening' | 'row' | 'subtotal' | 'total';
   key: string;
   date: string;
+  /** «مهمة 1389» for a commission row, «سند 1001» for a voucher: tells two similar rows apart. */
+  number: string;
   employee_name: string;
   description: string;
   balance: number;
@@ -39,7 +42,7 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
   const grouped = months.length > 1;
   const lines: CommissionLedgerLine[] = [];
   const summary = (kind: CommissionLedgerLine['kind'], key: string, description: string, balance: number, from = NO_FIGURES) =>
-    lines.push({ kind, key, date: '', employee_name: '', description, balance, ...figures(from) });
+    lines.push({ kind, key, date: '', number: '', employee_name: '', description, balance, ...figures(from) });
 
   if (!grouped) summary('opening', 'opening', 'الرصيد الافتتاحي', totals.opening);
 
@@ -52,6 +55,7 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
         kind: 'row',
         key: `row-${row.id}`,
         date: row.transaction_date.slice(0, 10),
+        number: serialLabel(row),
         employee_name: row.employee_name || '—',
         description: row.description,
         balance: row.balance,
@@ -75,5 +79,5 @@ export interface CommissionLedgerReport {
 }
 
 export const COMMISSION_LEDGER_HEADERS = [
-  'التاريخ', 'الموظف', 'البيان', 'مبلغ المهمة', 'المصروفات', 'الصافي', 'العمولة', 'المسدد', 'الرصيد',
+  'التاريخ', 'الرقم', 'الموظف', 'البيان', 'مبلغ المهمة', 'المصروفات', 'الصافي', 'العمولة', 'المسدد', 'الرصيد',
 ];

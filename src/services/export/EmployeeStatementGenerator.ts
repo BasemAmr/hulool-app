@@ -37,7 +37,7 @@ export function generateEmployeeStatementExcel(
 
   setupWorksheet(worksheet);
 
-  const numColumns = 6;
+  const numColumns = 7;
   const thinStyle: BorderStyle = 'thin';
   const mediumStyle: BorderStyle = 'medium';
 
@@ -64,7 +64,8 @@ export function generateEmployeeStatementExcel(
     'البيان',
     'المدين',
     'الدائن',
-    'الرصيد'
+    'الرصيد',
+    'الرقم'
   ];
   headerRow.eachCell(cell => {
     cell.style = styles.mainHeader;
@@ -92,7 +93,8 @@ export function generateEmployeeStatementExcel(
     'رصيد افتتاحي',
     openingDebit,
     openingCredit,
-    openingBal
+    openingBal,
+    '-'
   ];
   openingRow.height = 22;
 
@@ -104,7 +106,7 @@ export function generateEmployeeStatementExcel(
         fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAEAEA' } },
         border: baseCellBorder
       };
-    } else if (colNumber === 2) {
+    } else if (colNumber === 2 || colNumber === 7) {
       cell.style = {
         font: { name: 'Calibri', size: 11 },
         alignment: { horizontal: 'center', vertical: 'middle' },
@@ -156,7 +158,8 @@ export function generateEmployeeStatementExcel(
       transaction.description || '—',
       debitValue,
       creditValue,
-      runningBal
+      runningBal,
+      transaction.serial || ''
     ];
 
     row.height = 22;
@@ -223,6 +226,14 @@ export function generateEmployeeStatementExcel(
       } else if (colNumber === 6) {
         // Balance column: Red if negative (no '-' minus sign), Green if positive
         applyStandardBalanceFormatting(cell, runningBal, baseCellBorder);
+      } else if (colNumber === 7) {
+        // Voucher / task number («سند 1001», «مهمة 1389»)
+        cell.style = {
+          font: { name: 'Calibri', size: 11 },
+          alignment: { horizontal: 'center', vertical: 'middle' },
+          fill: isEvenRow ? { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.rowLight } } : undefined,
+          border: baseCellBorder
+        };
       }
     });
 
@@ -314,6 +325,7 @@ export function generateEmployeeStatementExcel(
     { width: 14 }, // Col 4: المدين
     { width: 14 }, // Col 5: الدائن
     { width: 15 }, // Col 6: الرصيد
+    { width: 14 }, // Col 7: الرقم (voucher / task number)
   ];
 
   return worksheet;

@@ -17,6 +17,8 @@ export interface MonthlyTransaction {
   transaction_type: string;
   reference_type: string | null;
   reference_id: string | null;
+  /** Number of the receipt/payment voucher; null for rows that are not vouchers. */
+  voucher_serial?: number | null;
   client_name: string | null;
   client_phone: string | null;
 }

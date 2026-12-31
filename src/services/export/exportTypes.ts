@@ -28,6 +28,8 @@ export interface StatementItem {
   credit: number;
   date: string;
   type: string;
+  /** «سند 1001» or «مهمة 1389»: the number that tells two similar rows apart. Empty when the row has none. */
+  serial?: string;
   transaction_type?: 'task' | 'payment' | 'credit' | 'adjustment';
   reference_id?: number;
   details?: {
@@ -176,6 +178,8 @@ export interface EmployeeTransaction {
   direction: 'income' | 'expense' | null;
   transaction_type: string;
   client_name: string | null;
+  /** «سند 1001» or «مهمة 1389». Empty when the row has neither. */
+  serial?: string;
 }
 
 // Employee statement export data
@@ -241,6 +245,8 @@ export interface TreasuryAccountExportItem {
   credit: number;
   balance: number;
   metadata?: any;
+  /** «سند 1001». Empty when the row is not a voucher. */
+  serial?: string;
 }
 
 export interface TreasuryAccountExportReportData {

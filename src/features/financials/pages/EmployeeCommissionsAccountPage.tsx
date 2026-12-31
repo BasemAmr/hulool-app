@@ -162,6 +162,7 @@ const amountColumn = (id: string, title: string, component: React.ComponentType<
 
 const COLUMNS: HuloolGridColumn<CommissionLedgerLine>[] = [
   { id: 'date', title: 'التاريخ', key: 'date', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center' },
+  { id: 'number', title: 'الرقم', key: 'number', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center tabular-nums' },
   { id: 'employee_name', title: 'الموظف', key: 'employee_name', type: 'text', width: 130, grow: 0, cellClassName: () => 'text-center font-bold text-text-primary' },
   { id: 'description', title: 'البيان', key: 'description', type: 'text', grow: 2, cellClassName: () => 'font-bold text-text-primary text-sm' },
   amountColumn('task_amount', 'مبلغ المهمة', TaskAmountCell),

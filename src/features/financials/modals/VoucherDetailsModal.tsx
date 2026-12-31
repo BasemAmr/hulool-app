@@ -16,6 +16,7 @@ import { resolveLedgerTone, isKnownLedgerType } from '@/shared/ledger/ledgerDire
 import { Pencil, Printer, CheckCircle2, CircleDashed, Loader2, AlertCircle } from 'lucide-react';
 import type { UpdateTransactionPayload } from '@/api/types';
 import { isTreasuryFamily, findNegativeTreasuryEdit } from './treasuryEditGuard';
+import { voucherNumberOf } from '@/shared/serial/serialNumber';
 
 function parseDateTimeParts(raw: any): { date: string; time: string } {
   if (!raw) {
@@ -218,9 +219,13 @@ export const VoucherDetailsModal: React.FC<VoucherDetailsModalProps> = ({
 
   if (!rawTxn) return null;
 
+  // The voucher's own number. The ledger id is shared with invoices and commissions (and a voucher has two of
+  // them), so it is only shown for a row that is not a numbered voucher.
+  const voucherNo = voucherNumberOf(voucherApiData || {}) ?? voucherNumberOf(rawTxn);
+  const shownNo = voucherNo ?? rawTxn.id;
   const activeTitle = isEditing
-    ? `تعديل المعاملة #${rawTxn.id}`
-    : (isQabd ? `سند قبض #${rawTxn.id}` : `سند صرف #${rawTxn.id}`);
+    ? (voucherNo ? `تعديل ${isQabd ? 'سند قبض' : 'سند صرف'} #${shownNo}` : `تعديل المعاملة #${shownNo}`)
+    : (isQabd ? `سند قبض #${shownNo}` : `سند صرف #${shownNo}`);
 
   const handleSave = async () => {
     const parsedAmount = parseFloat(amount);

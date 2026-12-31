@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MoreHorizontal, Download, ChevronDown } from 'lucide-react';
 import apiClient from '@/api/client';
 import { formatDate } from '@/shared/utils/dateUtils';
+import { serialLabel } from '@/shared/serial/serialNumber';
 import { exportService } from '@/services/export/ExportService';
 import type { EmployeeStatementReportData } from '@/services/export/exportTypes';
 import {
@@ -39,6 +40,8 @@ interface MonthlyTransaction {
   transaction_type: string;
   reference_type: string | null;
   reference_id: string | null;
+  /** Number of the receipt/payment voucher; null for rows that are not vouchers. */
+  voucher_serial?: number | null;
   client_name: string | null;
   client_phone: string | null;
 }
@@ -213,6 +216,7 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
           direction: t.direction,
           transaction_type: t.transaction_type,
           client_name: t.client_name,
+          serial: serialLabel({ voucher_serial: t.voucher_serial, related_object_type: t.reference_type, related_object_id: t.reference_id }),
         })),
         summary: {
           period_income: ledgerData.summary.period_income,
@@ -283,6 +287,7 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
           direction: direction as 'income' | 'expense',
           transaction_type: t.transaction_type || '',
           client_name: t.client_name || null,
+          serial: serialLabel(t),
         };
       });
 
@@ -428,6 +433,9 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
             <table ref={tableRef} className="w-full text-sm border-collapse">
               <thead className="sticky top-0 bg-bg-surface-muted z-10">
                 <tr>
+                  <th className="px-1.5 py-1.5 border border-border-default text-center font-bold" style={{ fontSize: '1rem', width: '80px', minWidth: '80px' }}>
+                    الرقم
+                  </th>
                   <th className="px-1.5 py-1.5 border border-border-default text-start font-bold text-base" style={{ width: `${maxClientWidth}px`, minWidth: `${maxClientWidth}px` }}>
                     اسم العميل
                   </th>
@@ -451,6 +459,7 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
               <tbody>
                 {/* Opening Balance Row */}
                 <tr className="bg-transparent font-bold">
+                  <td className="text-base px-1.5 py-1.5 border border-border-default text-center" style={{ width: '80px', minWidth: '80px' }}>-</td>
                   <td className="px-1.5 py-1.5 border border-border-default text-start" style={{ width: `${maxClientWidth}px`, minWidth: `${maxClientWidth}px` }}>-</td>
                   <td className="px-1.5 py-1.5 border border-border-default text-start" style={{ width: '280px', minWidth: '280px' }}>
                     <span
@@ -485,6 +494,11 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
 
                   return (
                     <tr key={transaction.id} className={`${bgColor} hover:bg-bg-surface-hover transition-colors`}>
+                      <td className="px-1.5 py-1 border border-border-default text-center font-bold" style={{ width: '80px', minWidth: '80px' }}>
+                        <span className="text-xs tabular-nums">
+                          {serialLabel({ voucher_serial: transaction.voucher_serial, related_object_type: transaction.reference_type, related_object_id: transaction.reference_id })}
+                        </span>
+                      </td>
                       <td
                         ref={(el) => {
                           if (el) clientCellsRef.current.set(transaction.id, el);
@@ -530,7 +544,7 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
                 {/* Auto-load indicator */}
                 {isAutoLoading && (
                   <tr className="bg-status-info-bg">
-                    <td colSpan={6} className="text-base px-1.5 py-2 text-center border border-border-default">
+                    <td colSpan={7} className="text-base px-1.5 py-2 text-center border border-border-default">
                       <div className="flex items-center justify-center gap-2">
                         <div className="animate-spin h-3 w-3 border-b-2 border-blue-600 rounded-full"></div>
                         <span className="text-text-secondary">جاري التحميل...</span>
@@ -541,6 +555,7 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
 
                 {/* Totals Footer Row */}
                 <tr className="bg-bg-surface-muted border-t-2 border-gray-400 font-bold">
+                  <td className="text-base px-1.5 py-1.5 border border-border-default" style={{ width: '80px', minWidth: '80px' }}>-</td>
                   <td className="px-1.5 py-1.5 border border-border-default" style={{ width: `${maxClientWidth}px`, minWidth: `${maxClientWidth}px` }}>-</td>
                   <td className="px-1.5 py-1.5 border border-border-default text-center font-bold text-base" style={{ width: '280px', minWidth: '280px' }}>
                     الإجماليات

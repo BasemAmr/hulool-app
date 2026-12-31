@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import MovedToLabel, { isReadOnlyRow } from '@/shared/ui/primitives/MovedToLabel';
 import { useDataScope } from '@/features/auth/hooks/useEmployeeSettings';
 
+import { taskNumberColumn } from './taskNumberColumn';
 interface EmployeeOwnTasksTableProps {
   tasks?: Task[];
   isLoading?: boolean;
@@ -297,6 +298,7 @@ export const EmployeeOwnTasksTable: React.FC<EmployeeOwnTasksTableProps> = ({
 
   // Column definitions for HuloolDataGrid (NO 'assigned' column!)
   const columns = useMemo((): HuloolGridColumn<Task>[] => [
+    taskNumberColumn<Task>(),
     {
       id: 'client',
       key: 'client.name',

@@ -35,6 +35,7 @@ import { useDrawerStore } from '@/shared/stores/drawerStore';
 import type { CellProps } from 'react-datasheet-grid';
 import { X, DollarSign, CreditCard, RotateCcw, Pause, Play, CheckCircle, ClipboardCheck } from 'lucide-react';
 import { translateTaskType } from '@/shared/constants/taskTypes';
+import { taskNumberColumn } from './taskNumberColumn';
 // Button removed - using GridActionBar for all actions
 
 interface AllTasksTableProps {
@@ -542,6 +543,7 @@ const AllTasksTable: React.FC<AllTasksTableProps> = ({
 
   // Define columns
   const columns = useMemo((): HuloolGridColumn<Task>[] => [
+    taskNumberColumn<Task>(),
     {
       id: 'client',
       key: 'client.name',

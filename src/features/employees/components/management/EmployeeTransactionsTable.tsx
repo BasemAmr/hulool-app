@@ -32,6 +32,7 @@ import apiClient from '@/api/client';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { arSA } from 'date-fns/locale';
+import { serialLabel } from '@/shared/serial/serialNumber';
 import {
   ShadcnSelect as Select,
   ShadcnSelectContent as SelectContent,
@@ -204,6 +205,17 @@ const TypeBadgeCell = React.memo(({ rowData }: CellProps<any>) => {
   );
 });
 TypeBadgeCell.displayName = 'TypeBadgeCell';
+
+// Voucher or task number: tells two rows with the same task, amount and date apart.
+const SerialCell = React.memo(({ rowData }: CellProps<any>) => {
+  if (rowData.is_summary) return <span className="hulool-cell-content" />;
+  return (
+    <span className="hulool-cell-content" style={{ justifyContent: 'center', fontSize: '0.875rem', fontVariantNumeric: 'tabular-nums' }}>
+      {serialLabel(rowData)}
+    </span>
+  );
+});
+SerialCell.displayName = 'SerialCell';
 
 // Description Cell
 const DescriptionCell = React.memo(({ rowData, active }: CellProps<any>) => {
@@ -606,6 +618,7 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
             direction: (debit > 0 ? 'income' : 'expense') as 'income' | 'expense',
             transaction_type: typeLabel(tx.transaction_type, debit),
             client_name: tx.client_name || tx.task_name || null,
+            serial: serialLabel(tx as any),
           };
         }),
         summary: {
@@ -663,6 +676,15 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
       type: 'custom',
       component: DateCell,
       width: 120,
+      grow: 0,
+    },
+    {
+      id: 'serial',
+      key: 'voucher_serial',
+      title: 'الرقم',
+      type: 'custom',
+      component: SerialCell,
+      width: 110,
       grow: 0,
     },
     {

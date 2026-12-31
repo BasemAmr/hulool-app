@@ -17,6 +17,7 @@ import HuloolDataGrid from '@/shared/grid/HuloolDataGrid';
 import type { HuloolGridColumn } from '@/shared/grid/HuloolDataGrid';
 import type { CellProps } from 'react-datasheet-grid';
 import type { EmployeeTransaction } from '@/features/employees/api/employeeFinancialQueries';
+import { serialLabel, serialSourceOfEmployeeRow } from '@/shared/serial/serialNumber';
 
 interface EmployeeTransactionsTableProps {
   transactions: EmployeeTransaction[];
@@ -66,6 +67,14 @@ const ClientTaskCell = React.memo(({ rowData }: CellProps<EmployeeTransaction>) 
   );
 });
 ClientTaskCell.displayName = 'ClientTaskCell';
+
+// Voucher or task number
+const SerialCell = React.memo(({ rowData }: CellProps<EmployeeTransaction>) => (
+  <div style={{ textAlign: 'center', fontSize: '0.85em', fontVariantNumeric: 'tabular-nums', color: 'var(--token-text-primary)' }}>
+    {serialLabel(serialSourceOfEmployeeRow(rowData)) || <span>—</span>}
+  </div>
+));
+SerialCell.displayName = 'SerialCell';
 
 // Task Amount Cell
 const TaskAmountCell = React.memo(({ rowData }: CellProps<EmployeeTransaction>) => {
@@ -268,6 +277,14 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
   }, [transactions]);
 
   const columns = useMemo((): HuloolGridColumn<EmployeeTransaction>[] => [
+    {
+      id: 'serial',
+      key: 'voucher_serial',
+      title: 'الرقم',
+      type: 'custom',
+      component: SerialCell,
+      grow: 0,
+    },
     {
       id: 'clientTask',
       key: 'client_name',

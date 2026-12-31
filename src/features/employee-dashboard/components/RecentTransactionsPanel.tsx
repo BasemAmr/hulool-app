@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MoreHorizontal, Loader2, ArrowLeftRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDate } from '@/shared/utils/dateUtils';
+import { serialLabel } from '@/shared/serial/serialNumber';
 import type { MonthlyLedgerData } from '@/features/employee-dashboard/api/employeeDashboardQueries';
 import {
   ShadcnSelect as Select,
@@ -26,6 +27,8 @@ interface MonthlyTransaction {
   transaction_type: string;
   reference_type?: string;
   reference_id?: string | null;
+  /** Number of the receipt/payment voucher; null for rows that are not vouchers. */
+  voucher_serial?: number | null;
   client_name?: string;
   client_phone?: string;
 }
@@ -227,6 +230,7 @@ const RecentTransactionsPanel: React.FC<RecentTransactionsPanelProps> = ({
             <table ref={tableRef} className="w-full text-sm mb-0 border-collapse">
               <thead className="sticky top-0 z-10 bg-background">
                 <tr>
+                  <th className="px-2 py-2 border border-border-strong text-center font-bold text-base text-text-primary" style={{ width: '80px', minWidth: '80px' }}>الرقم</th>
                   <th className="px-2 py-2 border border-border-strong text-start font-bold text-base text-text-primary" style={{ width: `${maxClientWidth + 40}px`, minWidth: `${maxClientWidth + 40}px` }}>اسم العميل</th>
                   <th className="px-2 py-2 border border-border-strong text-start font-bold text-base text-text-primary">البيان</th>
                   <th className="px-2 py-2 border border-border-strong text-center font-bold text-base text-text-primary" style={{ width: '70px', minWidth: '70px' }}>المدين</th>
@@ -238,6 +242,7 @@ const RecentTransactionsPanel: React.FC<RecentTransactionsPanelProps> = ({
               <tbody>
                 {/* Opening Balance Row */}
                 <tr className="bg-transparent font-bold">
+                  <td className="px-2 py-2 border border-border-strong text-center font-bold text-base text-text-primary" style={{ width: '80px', minWidth: '80px' }}>-</td>
                   <td className="px-2 py-2 border border-border-strong text-start font-bold text-base text-text-primary" style={{ width: `${maxClientWidth + 40}px`, minWidth: `${maxClientWidth + 40}px` }}>-</td>
                   <td className="px-2 py-2 border border-border-strong text-start font-bold text-base text-text-primary">
                     {opening_balance.description}
@@ -263,6 +268,9 @@ const RecentTransactionsPanel: React.FC<RecentTransactionsPanelProps> = ({
                   const clientDisplay = t.client_name || getTransactionTypeLabel(t.transaction_type, direction);
                   return (
                     <tr key={transaction.id} className={`${rowBg} hover:bg-background transition-colors`}>
+                      <td className="px-2 py-1.5 border border-border-default text-center text-sm text-text-primary tabular-nums" style={{ width: '80px', minWidth: '80px' }}>
+                        {serialLabel({ voucher_serial: transaction.voucher_serial, related_object_type: transaction.reference_type, related_object_id: transaction.reference_id })}
+                      </td>
                       <td
                         ref={(el) => {
                           if (el) clientCellsRef.current.set(transaction.id, el);
@@ -306,13 +314,14 @@ const RecentTransactionsPanel: React.FC<RecentTransactionsPanelProps> = ({
                 {/* Loading Row */}
                 {isAutoLoading && (
                   <tr className="bg-background">
-                    <td colSpan={6} className="px-2 py-4 text-center">
+                    <td colSpan={7} className="px-2 py-4 text-center">
                       <Loader2 className="inline animate-spin text-text-primary" size={20} />
                     </td>
                   </tr>
                 )}
                 {/* Totals Footer Row */}
                 <tr className="bg-background border-t-2 border-border-strong">
+                  <td className="px-2 py-2 border border-border-default text-center font-semibold text-sm text-text-primary" style={{ width: '80px', minWidth: '80px' }}>-</td>
                   <td className="px-2 py-2 border border-border-default text-center font-semibold text-sm text-text-primary" style={{ width: `${maxClientWidth + 40}px`, minWidth: `${maxClientWidth + 40}px` }}>-</td>
                   <td className="px-2 py-2 border border-border-default text-center font-semibold text-sm text-text-primary">الإجماليات</td>
                   <td className="px-2 py-2 border border-border-default text-center font-semibold text-sm employee-debit-cell">
