@@ -87,6 +87,7 @@ import FCAccountLedgerModal from '@/features/financials/modals/FCAccountLedgerMo
 import TreasuryAccountReportModal from '@/features/financials/modals/TreasuryAccountReportModal';
 import { VoucherPreviewModal } from '@/services/voucher/VoucherPreviewModal';
 import CommissionExpenseManagerModal from '@/features/financials/modals/CommissionExpenseManagerModal';
+import CommissionClosingModal from '@/features/financials/modals/CommissionClosingModal';
 
 const CurrentModal = () => {
   const modalType = useModalStore((state) => state.modalType);
@@ -348,6 +349,9 @@ const CurrentModal = () => {
 
     case 'commissionExpenseManager':
       return renderModal(CommissionExpenseManagerModal);
+
+    case 'commissionClosing':
+      return renderModal(CommissionClosingModal);
 
     default:
       return null;
