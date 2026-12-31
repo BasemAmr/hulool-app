@@ -160,10 +160,11 @@ LineActionsCell.displayName = 'LineActionsCell';
 
 const COLUMNS: HuloolGridColumn<CommissionLedgerLine>[] = [
   { id: 'date', title: COMMISSION_LEDGER_HEADERS[0], key: 'date', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center' },
-  { id: 'employee_name', title: COMMISSION_LEDGER_HEADERS[1], key: 'employee_name', type: 'text', width: 130, grow: 0, cellClassName: () => 'text-center font-bold text-text-primary' },
-  { id: 'description', title: COMMISSION_LEDGER_HEADERS[2], key: 'description', type: 'text', grow: 2, cellClassName: () => 'font-bold text-text-primary text-sm' },
+  { id: 'number', title: COMMISSION_LEDGER_HEADERS[1], key: 'number', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center tabular-nums' },
+  { id: 'employee_name', title: COMMISSION_LEDGER_HEADERS[2], key: 'employee_name', type: 'text', width: 130, grow: 0, cellClassName: () => 'text-center font-bold text-text-primary' },
+  { id: 'description', title: COMMISSION_LEDGER_HEADERS[3], key: 'description', type: 'text', grow: 2, cellClassName: () => 'font-bold text-text-primary text-sm' },
   ...AMOUNT_CELLS.map((component, index): HuloolGridColumn<CommissionLedgerLine> => ({
-    id: `amount-${index}`, title: COMMISSION_LEDGER_HEADERS[index + 3], key: 'amounts', type: 'custom', width: 120, grow: 0, component,
+    id: `amount-${index}`, title: COMMISSION_LEDGER_HEADERS[index + 4], key: 'amounts', type: 'custom', width: 120, grow: 0, component,
   })),
   { id: 'actions', title: 'إجراءات', key: 'key', type: 'custom', width: 230, grow: 0, component: LineActionsCell },
 ];

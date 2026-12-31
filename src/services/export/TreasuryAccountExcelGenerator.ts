@@ -35,7 +35,7 @@ export function generateTreasuryAccountExcel(
   const isCommissions = title.includes('عمولات') || items.some((i: any) => i.metadata?.task_amount !== undefined);
 
   // Add report header
-  const numColumns = isCommissions ? 7 : 6;
+  const numColumns = 7; // both layouts have 7 columns; the ordinary one ends with «الرقم» (voucher number)
   const contentStartRow = addReportHeader(worksheet, title, numColumns, {
     includeDateInTitle: true,
     skipSpacer: true,
@@ -75,7 +75,8 @@ export function generateTreasuryAccountExcel(
         'البيان',
         'مدين (+)',
         'دائن (-)',
-        'الرصيد الجاري'
+        'الرصيد الجاري',
+        'الرقم'
       ];
   headerRow.eachCell(cell => {
     cell.style = styles.mainHeader;
@@ -130,7 +131,8 @@ export function generateTreasuryAccountExcel(
           item.description || '—',
           debitVal,
           creditVal,
-          balanceVal
+          balanceVal,
+          (item as any).serial || ''
         ]);
 
     row.height = 22;
@@ -266,6 +268,14 @@ export function generateTreasuryAccountExcel(
           };
         } else if (colNumber === 6) {
           applyStandardBalanceFormatting(cell, balanceVal, baseCellBorder);
+        } else if (colNumber === 7) {
+          // Voucher number («سند 1001»)
+          cell.style = {
+            font: { name: 'Calibri', size: 11 },
+            alignment: { horizontal: 'center', vertical: 'middle' },
+            fill: isEvenRow ? { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.rowLight } } : undefined,
+            border: baseCellBorder
+          };
         }
       }
     });
@@ -449,6 +459,7 @@ export function generateTreasuryAccountExcel(
         { width: 15 }, // Debit
         { width: 15 }, // Credit
         { width: 16 }, // Balance
+        { width: 14 }, // Voucher number
       ];
 
   return worksheet;

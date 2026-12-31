@@ -34,21 +34,21 @@ export async function exportCommissionLedgerExcel(report: CommissionLedgerReport
   for (const line of report.lines) {
     const isRow = line.kind === 'row';
     const [year, month, day] = line.date.split('-');
-    const row = sheet.addRow([isRow ? `${day}/${month}/${year}` : '', line.employee_name, line.description, ...line.amounts]);
+    const row = sheet.addRow([isRow ? `${day}/${month}/${year}` : '', line.number, line.employee_name, line.description, ...line.amounts]);
     row.eachCell({ includeEmpty: true }, (cell, column) => {
       cell.border = border;
-      const amount = column > 3 ? line.amounts[column - 4] : null;
+      const amount = column > 4 ? line.amounts[column - 5] : null;
       cell.font = {
-        name: 'Calibri', size: 11, bold: !isRow || column === 7,
-        ...(amount !== null && { color: { argb: amount < 0 ? AMOUNT_COLORS[1] : AMOUNT_COLORS[column - 4] } }),
+        name: 'Calibri', size: 11, bold: !isRow || column === 8,
+        ...(amount !== null && { color: { argb: amount < 0 ? AMOUNT_COLORS[1] : AMOUNT_COLORS[column - 5] } }),
       };
-      cell.alignment = { horizontal: column === 3 && isRow ? 'right' : 'center', vertical: 'middle', wrapText: column === 3 };
-      if (column > 3) cell.numFmt = '#,##0.00';
+      cell.alignment = { horizontal: column === 4 && isRow ? 'right' : 'center', vertical: 'middle', wrapText: column === 4 };
+      if (column > 4) cell.numFmt = '#,##0.00';
       if (!isRow) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILLS[line.kind] } };
     });
     if (!isRow) row.height = 24;
   }
 
-  [13, 20, 60, 16, 16, 16, 16].forEach((width, index) => { sheet.getColumn(index + 1).width = width; });
+  [13, 14, 20, 56, 16, 16, 16, 16].forEach((width, index) => { sheet.getColumn(index + 1).width = width; });
   await saveWorkbook(workbook, `كشف_عمولات_${report.accountName}`.replace(/[\s\\/:*?"<>|]+/g, '_'));
 }

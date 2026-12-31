@@ -42,6 +42,7 @@ import { useModalStore } from '@/shared/stores/modalStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { useToast } from '@/shared/hooks/useToast';
 import { exportService } from '@/services/export/ExportService';
+import { serialLabel } from '@/shared/serial/serialNumber';
 import { ExportChoiceModal } from '../modals/ExportChoiceModal';
 import apiClient from '@/api/client';
 export interface FilterState {
@@ -388,6 +389,7 @@ export const TreasuryAccountDetailsPage = () => {
         credit: Number(txn.credit),
         balance: Number(txn.balance),
         metadata: (txn as any).metadata,
+        serial: serialLabel(txn as any),
       }));
       await exportService.exportTreasuryAccount({ title: `كشف حركة الحساب - ${account.name}`, items: exportItems });
       toast.success('تم التصدير بنجاح');
@@ -442,6 +444,7 @@ export const TreasuryAccountDetailsPage = () => {
         credit: Number(txn.credit || (txn.direction === 'credit' ? txn.amount : 0)),
         balance: Number(txn.balance || txn.balance_after || 0),
         metadata: txn.metadata,
+        serial: serialLabel(txn),
       }));
       await exportService.exportTreasuryAccount({ title: `كشف حركة الحساب كامل - ${account.name}`, items: exportItems });
       toast.success('تم تصدير كامل التاريخ بنجاح');
@@ -469,6 +472,7 @@ export const TreasuryAccountDetailsPage = () => {
         credit: Number(txn.credit || (txn.direction === 'credit' ? txn.amount : 0)),
         balance: Number(txn.balance || txn.balance_after || 0),
         metadata: txn.metadata,
+        serial: serialLabel(txn),
       }));
 
       let dateTitlePart = '';
@@ -538,6 +542,17 @@ export const TreasuryAccountDetailsPage = () => {
       },
       width: 85,
       grow: 0,
+    },
+    {
+      id: 'serial',
+      title: 'الرقم',
+      key: 'voucher_serial',
+      type: 'text',
+      width: 100,
+      grow: 0,
+      cellClassName: ({ rowData }: any) => (rowData.is_summary ? '' : 'text-center'),
+      // «سند 1001» / «مهمة 1389»: tells two rows with the same amount and date apart.
+      formatter: (_val: any, rowData: any) => (rowData.is_summary ? '' : serialLabel(rowData)),
     },
     {
       id: 'description',

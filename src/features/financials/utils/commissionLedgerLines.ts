@@ -1,3 +1,4 @@
+import { serialLabel } from '@/shared/serial/serialNumber';
 import type { CommissionFigures, CommissionLedger, CommissionLedgerRow } from '../api/commissionLedgerQueries';
 
 /**
@@ -13,6 +14,8 @@ export interface CommissionLedgerLine {
   kind: 'month' | 'row' | 'subtotal' | 'total' | 'figure' | 'balance';
   key: string;
   date: string;
+  /** «مهمة 1389» for a commission row, «سند 1001» for a voucher: tells two similar rows apart. */
+  number: string;
   employee_name: string;
   description: string;
   /** Task amount, task cost, net profit, commission. Null prints as an empty cell. */
@@ -40,7 +43,7 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
   const grouped = months.length > 1;
   const lines: CommissionLedgerLine[] = [];
   const summary = (kind: CommissionLedgerLine['kind'], key: string, description: string, amounts: (number | null)[]) =>
-    lines.push({ kind, key, date: '', employee_name: '', description, amounts });
+    lines.push({ kind, key, date: '', number: '', employee_name: '', description, amounts });
 
   for (const month of months) {
     const label = commissionMonthLabel(month.month);
@@ -51,6 +54,7 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
         kind: 'row',
         key: `row-${row.id}`,
         date: row.transaction_date.slice(0, 10),
+        number: serialLabel(row),
         employee_name: row.employee_name || '—',
         // A settlement is not a commission, so its amount stays out of the summed columns.
         description: row.is_commission ? row.description : `${row.description} (المسدد: ${money(row.settled)})`,
@@ -77,5 +81,5 @@ export interface CommissionLedgerReport {
 }
 
 export const COMMISSION_LEDGER_HEADERS = [
-  'التاريخ', 'الموظف', 'البيان', 'مبلغ المهمة', 'تكلفة المهمة', 'الربح الصافي', 'عمولة الموظف',
+  'التاريخ', 'الرقم', 'الموظف', 'البيان', 'مبلغ المهمة', 'تكلفة المهمة', 'الربح الصافي', 'عمولة الموظف',
 ];

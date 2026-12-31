@@ -51,11 +51,12 @@ export function generateClientStatementExcel(
     { header: 'الرصيد المتراكم', key: 'balance', width: 15 },
     { header: 'تاريخ الحركة', key: 'date', width: 15 },
     { header: 'النوع', key: 'type', width: 15 },
+    { header: 'الرقم', key: 'serial', width: 14 },
   ];
 
   // Transaction table headers
   const headerRow = worksheet.getRow(transactionStartRow);
-  headerRow.values = ['الوصف', 'المدين', 'الدائن', 'الرصيد المتراكم', 'تاريخ الحركة', 'النوع'];
+  headerRow.values = ['الوصف', 'المدين', 'الدائن', 'الرصيد المتراكم', 'تاريخ الحركة', 'النوع', 'الرقم'];
   headerRow.eachCell(cell => {
     cell.style = styles.mainHeader;
   });
@@ -81,6 +82,7 @@ export function generateClientStatementExcel(
       runningBalance,
       formatDateForExcel(item.date),
       item.type || '',
+      item.serial || '',
     ];
 
     // Apply data cell styling with alternating rows
@@ -111,6 +113,7 @@ export function generateClientStatementExcel(
     // Date and type cells
     row.getCell(5).style = { ...styles.dataCellCenter(isEvenRow), ...styles.dateFormat };
     row.getCell(6).style = styles.dataCellCenter(isEvenRow);
+    row.getCell(7).style = styles.dataCellCenter(isEvenRow);
 
     row.height = 20;
     currentRow++;

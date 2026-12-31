@@ -60,6 +60,8 @@ export interface CashBoxVoucher {
   credit: number;
   balance: number;
   related_transaction_id: number;
+  // Number of the receipt/payment voucher this row belongs to (both rows of a voucher share it); null for other rows.
+  voucher_serial?: number | null;
   // The PAIRED transaction's account, as resolved by the history/payouts endpoints.
   // This - not the debit/credit account names - is what says WHERE the counterparty ledger
   // is, so it is what decides whether "الحركة المقابلة" can be a link. Absent on endpoints
@@ -1897,6 +1899,7 @@ export interface UnifiedTransactionResponse {
 export interface VoucherData {
   id: number;
   voucher_number: string;
+  voucher_serial?: number | null;
   voucher_type: 'receipt' | 'expense';
   date: string;
   amount: number;

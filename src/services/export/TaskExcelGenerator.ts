@@ -26,7 +26,7 @@ export function generateAllTasksExcel(
   setupWorksheet(worksheet);
 
   // Add report header
-  const contentStartRow = addReportHeader(worksheet, 'تقرير جميع المهام', 9);
+  const contentStartRow = addReportHeader(worksheet, 'تقرير جميع المهام', 10);
 
   // Define columns optimized for A4 landscape printing
   worksheet.columns = [
@@ -39,13 +39,14 @@ export function generateAllTasksExcel(
     { header: 'تاريخ بداية الأمر', key: 'startDate', width: 13 },
     { header: 'تاريخ الانتهاء', key: 'endDate', width: 13 },
     { header: 'المبلغ', key: 'amount', width: 12 },
+    { header: 'رقم المهمة', key: 'taskNumber', width: 12 },
   ];
 
   // Position headers at content start row
   const headerRow = worksheet.getRow(contentStartRow);
   headerRow.values = [
     'العميل', 'رقم الجوال', 'الخدمة المقدمة', 'النوع', 'الملاحظات',
-    'الحالة', 'تاريخ بداية الأمر', 'تاريخ الانتهاء', 'المبلغ'
+    'الحالة', 'تاريخ بداية الأمر', 'تاريخ الانتهاء', 'المبلغ', 'رقم المهمة'
   ];
   headerRow.eachCell(cell => {
     cell.style = styles.mainHeader;
@@ -70,6 +71,7 @@ export function generateAllTasksExcel(
       formatDateForExcel(task.start_date),
       task.end_date ? formatDateForExcel(task.end_date) : '',
       task.amount || 0,
+      task.id,
     ];
 
     // Apply data cell styling with alternating rows
@@ -97,6 +99,7 @@ export function generateAllTasksExcel(
 
     // Amount cell
     row.getCell(9).style = { ...styles.dataCellCenter(isEvenRow), ...styles.currency };
+    row.getCell(10).style = styles.dataCellCenter(isEvenRow); // Task number
 
     row.height = 20;
     currentRow++;

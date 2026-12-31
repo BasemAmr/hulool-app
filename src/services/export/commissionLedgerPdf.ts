@@ -27,7 +27,7 @@ const CSS = `
   td.negative { color: #b91c1c; }
   .foot { position: absolute; bottom: 14px; left: 32px; right: 32px; font-size: 11px; text-align: center; }
 `;
-const WIDTHS = [8, 13, 39, 10, 10, 10, 10];
+const WIDTHS = [8, 10, 12, 30, 10, 10, 10, 10];
 
 const money = (value: number) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
@@ -36,14 +36,14 @@ function lineElement(doc: Document, line: CommissionLedgerLine): HTMLTableRowEle
   const row = doc.createElement('tr');
   row.className = line.kind;
   const cells = [
-    line.date, line.employee_name, line.description,
+    line.date, line.number, line.employee_name, line.description,
     ...line.amounts.map((value) => (value === null ? '' : money(value))),
   ];
   cells.forEach((text, index) => {
     const cell = doc.createElement('td');
     cell.textContent = text; // textContent, not innerHTML: descriptions are user text
-    if (index === 2 && line.kind === 'row') cell.className = 'text';
-    if (index > 2) cell.className = (line.amounts[index - 3] ?? 0) < 0 ? 'negative' : `a${index - 3}`;
+    if (index === 3 && line.kind === 'row') cell.className = 'text';
+    if (index > 3) cell.className = (line.amounts[index - 4] ?? 0) < 0 ? 'negative' : `a${index - 4}`;
     row.appendChild(cell);
   });
   return row;

@@ -21,6 +21,7 @@ import { useDrawerStore } from '@/shared/stores/drawerStore';
 import type { CellProps } from 'react-datasheet-grid';
 import { ClipboardCheck, X } from 'lucide-react';
 
+import { taskNumberColumn } from './taskNumberColumn';
 interface PendingReviewTasksTableProps {
     tasks: TaskWithInvoiceData[];
     isLoading: boolean;
@@ -217,6 +218,7 @@ const PendingReviewTasksTable: React.FC<PendingReviewTasksTableProps> = ({
     }, [tasks]);
 
     const columns = useMemo((): HuloolGridColumn<TaskWithInvoiceData>[] => [
+      taskNumberColumn<TaskWithInvoiceData>(),
         {
             id: 'employee',
             key: 'assigned_employee_name',

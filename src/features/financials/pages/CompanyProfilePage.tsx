@@ -12,6 +12,7 @@ import Button from '@/shared/ui/primitives/Button';
 import { useModalStore } from '@/shared/stores/modalStore';
 import { formatCurrency } from '@/shared/utils/formatUtils';
 import { Card, CardHeader, CardContent } from '@/shared/ui/shadcn/card';
+import { serialLabel } from '@/shared/serial/serialNumber';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/shadcn/table';
 import { Spinner } from '@/shared/ui/shadcn/spinner';
 import { applyPageBackground } from '@/shared/utils/backgroundUtils';
@@ -233,6 +234,7 @@ const CompanyProfilePage = () => {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-start border border-border-strong text-base px-3 py-2">التاريخ</TableHead>
+                    <TableHead className="text-start border border-border-strong text-base px-3 py-2">الرقم</TableHead>
                     <TableHead className="text-start border border-border-strong text-base px-3 py-2">النوع</TableHead>
                     <TableHead className="text-start border border-border-strong text-base px-3 py-2">الوصف</TableHead>
                     <TableHead className="text-start border border-border-strong text-base px-3 py-2">مدين</TableHead>
@@ -248,6 +250,9 @@ const CompanyProfilePage = () => {
                         <span className="font-medium">
                           {new Date(txn.transaction_date || txn.created_at).toLocaleDateString('en-CA')}
                         </span>
+                      </TableCell>
+                      <TableCell className="border border-border-strong text-start text-base px-3 py-2">
+                        <span className="tabular-nums">{serialLabel(txn) || '-'}</span>
                       </TableCell>
                       <TableCell className="border border-border-strong text-start text-base px-3 py-2">
                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">

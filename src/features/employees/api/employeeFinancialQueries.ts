@@ -9,6 +9,9 @@ export interface EmployeeTransaction {
   direction: 'CREDIT' | 'DEBIT';
   amount: string;
   related_task_id: string | null;
+  related_object_type?: string | null;
+  /** Number of the receipt/payment voucher; null for rows that are not vouchers. */
+  voucher_serial?: number | null;
   task_amount: string | null;
   notes: string;
   transaction_date: string;

@@ -55,6 +55,7 @@ import { ledgerToneClassName, ledgerBalanceDelta } from '@/shared/ledger/ledgerD
 import type { HuloolGridColumn } from '@/shared/grid';
 import type { CellProps } from 'react-datasheet-grid';
 import DatePicker from 'react-datepicker';
+import { serialLabel } from '@/shared/serial/serialNumber';
 import 'react-datepicker/dist/react-datepicker.css';
 import { arSA } from 'date-fns/locale';
 import {
@@ -313,6 +314,17 @@ const DateCell = React.memo(({ rowData, active }: CellProps<FinancialTransaction
   );
 });
 DateCell.displayName = 'DateCell';
+
+// Voucher or task number: tells two rows with the same client, amount and date apart.
+const SerialCell = React.memo(({ rowData }: CellProps<FinancialTransaction>) => {
+  if ((rowData as any).is_summary) return <span className="hulool-cell-content" />;
+  return (
+    <span className="hulool-cell-content" style={{ justifyContent: 'center', fontSize: '0.875rem', fontVariantNumeric: 'tabular-nums' }}>
+      {serialLabel(rowData)}
+    </span>
+  );
+});
+SerialCell.displayName = 'SerialCell';
 
 // Type Badge Cell
 // Single source of truth for the row label: the grid cell renders it and the Excel export
@@ -788,6 +800,14 @@ const AccountLedgerTable: React.FC<AccountLedgerTableProps> = ({
       grow: 1,
     },
     {
+      id: 'serial',
+      key: 'voucher_serial',
+      title: 'الرقم',
+      type: 'custom',
+      component: SerialCell,
+      grow: 0.8,
+    },
+    {
       id: 'type',
       key: 'transaction_type',
       title: 'النوع',
@@ -928,6 +948,7 @@ const AccountLedgerTable: React.FC<AccountLedgerTableProps> = ({
           credit: Number(tx.credit || 0),
           date: tx.transaction_date || tx.created_at || '',
           type: typeLabel(tx.transaction_type),
+          serial: serialLabel(tx),
           reference_id: tx.related_object_id ? Number(tx.related_object_id) : undefined,
         })),
         totals: { totalDebit, totalCredit, balance },

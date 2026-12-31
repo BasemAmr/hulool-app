@@ -403,6 +403,7 @@ const AdminEmployeeTasksTable = ({ userId }: AdminEmployeeTasksTableProps) => {
         <table className={cn("w-full text-sm", isSticky && "sticky-header")}>
           <thead className="bg-bg-surface-muted">
             <tr>
+              <th className="text-center text-text-primary font-bold px-4 py-3">رقم المهمة</th>
               <th className="text-right text-text-primary font-bold px-4 py-3">‏{t('tasks.tableHeaderClient')}</th>
               <th className="text-right text-text-primary font-bold px-4 py-3">‏{t('tasks.tableHeaderClientPhone')}</th>
               <th className="text-right text-text-primary font-bold px-4 py-3">‏{t('tasks.tableHeaderService')}</th>
@@ -415,7 +416,7 @@ const AdminEmployeeTasksTable = ({ userId }: AdminEmployeeTasksTableProps) => {
           <tbody>
             {sortedTasks.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center text-muted-foreground py-8">
+                <td colSpan={8} className="text-center text-muted-foreground py-8">
                   لا توجد مهام
                 </td>
               </tr>
@@ -433,6 +434,8 @@ const AdminEmployeeTasksTable = ({ userId }: AdminEmployeeTasksTableProps) => {
                       isUrgent && "border-2 border-status-danger-border"
                     )}
                   >
+                    {/* Task number (its id) */}
+                    <td className="px-4 py-3 text-center font-bold tabular-nums">{task.id}</td>
                     {/* Client */}
                     <td className="px-4 py-3">
                       <div className="flex justify-between items-center">

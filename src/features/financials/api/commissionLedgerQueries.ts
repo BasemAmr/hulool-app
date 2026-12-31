@@ -31,6 +31,10 @@ export interface CommissionLedgerRow extends CommissionFigures {
   related_transaction_id: number;
   related_object_type: string | null;
   related_object_id: number;
+  /** The task's number (its id) when the row belongs to a task. */
+  task_id: number | null;
+  /** Number of the receipt/payment voucher when the row is one. */
+  voucher_serial: number | null;
   target_type: string | null;
   target_id: number;
   created_by: number;
