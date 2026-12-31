@@ -4,6 +4,7 @@ import Button from '@/shared/ui/primitives/Button';
 import { useDeleteTransaction } from '@/features/financials/api/transactionQueries';
 import { useToast } from '@/shared/hooks/useToast';
 import { TOAST_MESSAGES } from '@/shared/constants/toastMessages';
+import { getErrorMessage } from '@/shared/utils/errorUtils';
 
 interface TransactionDeleteModalProps {
   isOpen: boolean;
@@ -31,7 +32,9 @@ const TransactionDeleteModal: React.FC<TransactionDeleteModalProps> = ({
       success(TOAST_MESSAGES.TRANSACTION_DELETED);
       onClose();
     } catch (err: any) {
-      error(TOAST_MESSAGES.OPERATION_FAILED, err.message || 'Delete failed');
+      // The server explains a refusal (for example a row inside a monthly commission
+      // closing); err.message alone would only say "status code 500".
+      error(TOAST_MESSAGES.OPERATION_FAILED, getErrorMessage(err, 'فشل الحذف'));
     }
   };
 
