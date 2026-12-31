@@ -113,6 +113,8 @@
   /* --- Status — soft pastel backgrounds only --- */
   --token-status-success-bg: var(--primitive-green-50);
   --token-status-success-text: var(--primitive-green-700);
+  --token-net-profit-text: var(--primitive-green-700);
+  --token-commission-text: #3da35d;
   --token-status-success-border: var(--primitive-green-200);
 
   --token-status-warning-bg: var(--primitive-amber-50);
@@ -341,6 +343,8 @@ html[data-theme='dark'] {
 
   --token-status-success-bg: color-mix(in srgb, var(--primitive-green-700) 18%, var(--token-bg-page));
   --token-status-success-text: #bbf7d0;
+  --token-net-profit-text: #4ade80;
+  --token-commission-text: #bbf7d0;
   --token-status-success-border: color-mix(in srgb, var(--primitive-green-700) 30%, var(--token-bg-page));
 
   --token-status-warning-bg: color-mix(in srgb, var(--primitive-amber-700) 18%, var(--token-bg-page));

@@ -4,7 +4,7 @@ import { useGetMyTreasuryAccounts, useGetTreasuryAccount } from '../api/treasury
 import { useDeleteTransaction } from '../api/accountQueries';
 import { useCommissionLedger } from '../api/commissionLedgerQueries';
 import type { CommissionLedgerRow } from '../api/commissionLedgerQueries';
-import { buildCommissionLedgerLines, commissionMonthLabel } from '../utils/commissionLedgerLines';
+import { buildCommissionLedgerLines, commissionMonthLabel, COMMISSION_LEDGER_HEADERS } from '../utils/commissionLedgerLines';
 import type { CommissionLedgerLine, CommissionLedgerReport } from '../utils/commissionLedgerLines';
 import { CommissionEmployeeFilter } from '../components/CommissionEmployeeFilter';
 import { useGetEmployeesForSelection } from '@/features/employees/api/employeeQueries';
@@ -39,7 +39,6 @@ import {
   buildSettlementSarfPreset,
 } from '@/features/financials/utils/settlementPresets';
 import type { CashBoxVoucher } from '@/api/types';
-import { LedgerFinalBalanceCell } from '@/shared/grid';
 import { formatCurrency } from '@/shared/utils/formatUtils';
 import { LedgerStatCell } from '@/shared/ledger/LedgerStatCell';
 import { useModalStore } from '@/shared/stores/modalStore';
@@ -131,48 +130,41 @@ const ActionsCell = React.memo(({ rowData }: { rowData: CommissionLedgerRow }) =
 });
 ActionsCell.displayName = 'ActionsCell';
 
-const amountCell = (field: keyof CommissionLedgerLine, color: string) => {
-  const Cell = React.memo(({ rowData }: { rowData: CommissionLedgerLine }) => (
-    <span className="hulool-cell-content" style={{ justifyContent: 'center', fontWeight: 700, color }}>
-      {rowData.kind === 'opening' ? '' : formatCurrency(Number(rowData[field]))}
-    </span>
-  ));
-  Cell.displayName = `AmountCell(${String(field)})`;
+const amountCell = (index: number, color: string) => {
+  const Cell = React.memo(({ rowData }: { rowData: CommissionLedgerLine }) => {
+    const value = rowData.amounts[index];
+    return (
+      <span className="hulool-cell-content" style={{ justifyContent: 'center', fontWeight: 700 }}>
+        {/* The grid forces the outer span to inherit its colour, so the colour sits on an inner one. */}
+        {value !== null && (
+          <span style={{ color: value < 0 ? 'var(--token-status-danger-text)' : color }}>{formatCurrency(value)}</span>
+        )}
+      </span>
+    );
+  });
+  Cell.displayName = `AmountCell(${index})`;
   return Cell;
 };
-const TaskAmountCell = amountCell('task_amount', 'var(--token-text-primary)');
-const ExpenseAmountCell = amountCell('expense_amount', 'var(--token-status-danger-text)');
-const NetAmountCell = amountCell('net_amount', 'var(--token-text-primary)');
-const CommissionCell = amountCell('commission', 'var(--token-status-success-text)');
-const SettledCell = amountCell('settled', 'var(--token-status-danger-text)');
-
-const BalanceCell = React.memo(({ rowData }: { rowData: CommissionLedgerLine }) => (
-  <LedgerFinalBalanceCell balance={rowData.balance} delta={rowData.commission - rowData.settled} />
-));
-BalanceCell.displayName = 'BalanceCell';
+const AMOUNT_CELLS = [
+  amountCell(0, 'var(--token-text-primary)'),
+  amountCell(1, 'var(--token-status-danger-text)'),
+  amountCell(2, 'var(--token-net-profit-text)'),
+  // The lighter green of the two.
+  amountCell(3, 'var(--token-commission-text)'),
+];
 
 const LineActionsCell = React.memo(({ rowData }: { rowData: CommissionLedgerLine }) =>
   rowData.row ? <ActionsCell rowData={rowData.row} /> : <div className="h-full w-full" />
 );
 LineActionsCell.displayName = 'LineActionsCell';
 
-const amountColumn = (id: string, title: string, component: React.ComponentType<any>): HuloolGridColumn<CommissionLedgerLine> => ({
-  id, title, key: id, type: 'custom', width: 105, grow: 0, component,
-});
-
 const COLUMNS: HuloolGridColumn<CommissionLedgerLine>[] = [
-  { id: 'date', title: 'التاريخ', key: 'date', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center' },
-  { id: 'employee_name', title: 'الموظف', key: 'employee_name', type: 'text', width: 130, grow: 0, cellClassName: () => 'text-center font-bold text-text-primary' },
-  { id: 'description', title: 'البيان', key: 'description', type: 'text', grow: 2, cellClassName: () => 'font-bold text-text-primary text-sm' },
-  amountColumn('task_amount', 'مبلغ المهمة', TaskAmountCell),
-  amountColumn('expense_amount', 'المصروفات', ExpenseAmountCell),
-  amountColumn('net_amount', 'الصافي', NetAmountCell),
-  amountColumn('commission', 'العمولة', CommissionCell),
-  amountColumn('settled', 'المسدد', SettledCell),
-  {
-    id: 'balance', title: 'الرصيد', key: 'balance', type: 'custom', width: 140, grow: 0, component: BalanceCell,
-    cellClassName: ({ rowData }) => (Number(rowData?.balance ?? 0) < 0 ? 'ledger-balance-neg text-center' : 'ledger-balance-pos text-center'),
-  },
+  { id: 'date', title: COMMISSION_LEDGER_HEADERS[0], key: 'date', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center' },
+  { id: 'employee_name', title: COMMISSION_LEDGER_HEADERS[1], key: 'employee_name', type: 'text', width: 130, grow: 0, cellClassName: () => 'text-center font-bold text-text-primary' },
+  { id: 'description', title: COMMISSION_LEDGER_HEADERS[2], key: 'description', type: 'text', grow: 2, cellClassName: () => 'font-bold text-text-primary text-sm' },
+  ...AMOUNT_CELLS.map((component, index): HuloolGridColumn<CommissionLedgerLine> => ({
+    id: `amount-${index}`, title: COMMISSION_LEDGER_HEADERS[index + 3], key: 'amounts', type: 'custom', width: 120, grow: 0, component,
+  })),
   { id: 'actions', title: 'إجراءات', key: 'key', type: 'custom', width: 230, grow: 0, component: LineActionsCell },
 ];
 
@@ -236,6 +228,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
   const accountId = Number(id);
   const navigate = useNavigate();
   const isAdmin = useAuthStore((state) => state.isAdmin());
+  const user = useAuthStore((state) => state.user);
   const openModal = useModalStore((state) => state.openModal);
   const [isExporting, setIsExporting] = useState(false);
   const toast = useToast();
@@ -311,7 +304,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
       accountName: account.name,
       filterLines: [
         `الفترة: ${periodLabel}`,
-        `الموظفون: ${employeeIds.length ? selectedEmployees.map((employee) => employee.display_name).join('، ') : 'كل الموظفين'}`,
+        `الموظفون: ${!isAdmin ? user?.display_name ?? '' : employeeIds.length ? selectedEmployees.map((employee) => employee.display_name).join('، ') : 'كل الموظفين'}`,
         ...(search ? [`البحث: ${search}`] : []),
         ...(closedMonthsNote ? [closedMonthsNote] : []),
       ],
@@ -424,7 +417,8 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
                 />
               ))}
 
-              <CommissionEmployeeFilter employees={employees} selected={employeeIds} onChange={setEmployeeIds} />
+              {/* The server gives an employee his own commissions only, so there is nobody to choose. */}
+              {isAdmin && <CommissionEmployeeFilter employees={employees} selected={employeeIds} onChange={setEmployeeIds} />}
 
               {/* Reset */}
               {hasActiveFilters && (

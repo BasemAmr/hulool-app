@@ -18,14 +18,16 @@ const CSS = `
   th, td { border: 1px solid #cbd5e1; padding: 4px 5px; text-align: center; overflow-wrap: anywhere; }
   th { background: #1f3a5f; color: #fff; }
   td.text { text-align: right; }
-  td.commission { font-weight: 700; }
-  tr.opening td { background: #f3f4f6; font-weight: 700; }
+  td.a1 { color: #b91c1c; }
+  td.a2 { color: #15803d; }
+  td.a3 { color: #3da35d; font-weight: 700; }
+  tr.month td, tr.figure td { background: #f3f4f6; font-weight: 700; }
   tr.subtotal td { background: #dce6f1; font-weight: 700; }
-  tr.total td { background: #b8cce4; font-weight: 800; font-size: 12px; }
-  .negative { color: #b91c1c; }
+  tr.total td, tr.balance td { background: #b8cce4; font-weight: 800; font-size: 12px; }
+  td.negative { color: #b91c1c; }
   .foot { position: absolute; bottom: 14px; left: 32px; right: 32px; font-size: 11px; text-align: center; }
 `;
-const WIDTHS = [8, 12, 30, 9, 8.5, 8.5, 8, 8, 8];
+const WIDTHS = [8, 13, 39, 10, 10, 10, 10];
 
 const money = (value: number) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
@@ -33,18 +35,15 @@ const money = (value: number) =>
 function lineElement(doc: Document, line: CommissionLedgerLine): HTMLTableRowElement {
   const row = doc.createElement('tr');
   row.className = line.kind;
-  const amounts = [line.task_amount, line.expense_amount, line.net_amount, line.commission, line.settled];
   const cells = [
     line.date, line.employee_name, line.description,
-    ...amounts.map((value) => (line.kind === 'opening' ? '' : money(value))),
-    money(line.balance),
+    ...line.amounts.map((value) => (value === null ? '' : money(value))),
   ];
   cells.forEach((text, index) => {
     const cell = doc.createElement('td');
     cell.textContent = text; // textContent, not innerHTML: descriptions are user text
     if (index === 2 && line.kind === 'row') cell.className = 'text';
-    if (index === 6) cell.className = 'commission';
-    if (index === 8 && line.balance < 0) cell.className = 'negative';
+    if (index > 2) cell.className = (line.amounts[index - 3] ?? 0) < 0 ? 'negative' : `a${index - 3}`;
     row.appendChild(cell);
   });
   return row;
