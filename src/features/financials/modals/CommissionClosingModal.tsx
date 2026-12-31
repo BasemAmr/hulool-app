@@ -8,7 +8,9 @@ import { Spinner } from '@/shared/ui/shadcn/spinner';
 import {
   useCloseCommissions,
   useCommissionClosingPreview,
+  useMoveCommissions,
   useUndoCommissionClosing,
+  useUndoCommissionMove,
 } from '../api/treasuryQueries';
 
 const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -27,15 +29,23 @@ export const CommissionClosingModal: React.FC = () => {
   const { data, isFetching, error } = useCommissionClosingPreview(month, isModalOpen);
   const closeMutation = useCloseCommissions();
   const undoMutation = useUndoCommissionClosing();
+  const [picked, setPicked] = useState<number[]>([]);
+  const moveMutation = useMoveCommissions();
+  const undoMoveMutation = useUndoCommissionMove();
 
   // Each employee starts with his own commissions; the admin edits after deducting shared expenses.
   useEffect(() => {
-    if (data) setShares(Object.fromEntries(data.employees.map((e) => [e.employee_id, String(Math.max(0, e.total))])));
+    if (!data) return;
+    setShares(Object.fromEntries(data.employees.map((e) => [e.employee_id, String(Math.max(0, e.total))])));
+    setPicked([]);
   }, [data]);
 
   if (!isModalOpen) return null;
 
   const employees = data?.employees ?? [];
+  const credited = data?.credited ?? [];
+  const moves = data?.moves ?? [];
+  const cleared = (data?.accounts ?? []).filter((a) => a.already_cleared > 0);
   const shareOf = (id: number) => Number(shares[id] || 0);
   const sharesTotal = round(employees.reduce((sum, e) => sum + shareOf(e.employee_id), 0));
   const remaining = round((data?.total ?? 0) - sharesTotal);
@@ -63,6 +73,27 @@ export const CommissionClosingModal: React.FC = () => {
     });
   };
 
+  const handleMove = () => {
+    const chosen = credited.filter((e) => picked.includes(e.employee_id));
+    const total = round(chosen.reduce((sum, e) => sum + e.amount, 0));
+    if (!window.confirm(`نقل عمولات شهر ${month} (${money(total)} ر.س) من حسابات: ${chosen.map((e) => e.name).join('، ')}؟ سينخفض رصيد كل موظف بقيمة عمولاته إلى أن تُقفل الشهر وتعطيه نصيبه.`)) return;
+    moveMutation.mutate(
+      { month, employees: chosen.map(({ employee_id, count, amount }) => ({ employee_id, count, amount })) },
+      {
+        onSuccess: () => toast.success('تم النقل', 'راجع الأنصبة ثم أقفل الشهر'),
+        onError: (err) => toast.error('لم يتم النقل', errorText(err)),
+      }
+    );
+  };
+
+  const handleUndoMove = (moveId: string, moveMonth: string) => {
+    if (!window.confirm(`التراجع عن نقل عمولات شهر ${moveMonth}؟ ستعود إلى حسابات الموظفين.`)) return;
+    undoMoveMutation.mutate(moveId, {
+      onSuccess: () => toast.success('تم التراجع', `عادت عمولات شهر ${moveMonth} إلى حسابات الموظفين`),
+      onError: (err) => toast.error('لم يتم التراجع', errorText(err)),
+    });
+  };
+
   return (
     <BaseModal isOpen onClose={closeModal} title="إقفال عمولات الشهر" className="max-w-3xl">
       <div className="space-y-4 text-right" dir="rtl">
@@ -79,13 +110,39 @@ export const CommissionClosingModal: React.FC = () => {
 
         {error && <p className="text-sm font-semibold text-status-danger-text">{errorText(error)}</p>}
 
-        {data && data.already_credited.count > 0 && (
-          <div className="flex items-start gap-2 rounded-lg border border-status-warning-border bg-status-warning-bg/30 p-3 text-xs text-text-primary">
-            <AlertCircle size={16} className="mt-0.5 shrink-0" />
-            <span>
-              يوجد {data.already_credited.count} عمولة في هذا الشهر بمبلغ {money(data.already_credited.amount)} ر.س سُجلت
-              مباشرة في حسابات الموظفين بالطريقة القديمة، ولا يشملها هذا الإقفال.
-            </span>
+        {credited.length > 0 && (
+          <div className="space-y-2 rounded-lg border border-status-warning-border bg-status-warning-bg/30 p-3 text-sm text-text-primary">
+            <p className="flex items-start gap-2 text-xs">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <span>
+                عمولات هذا الشهر مسجلة في حسابات هؤلاء الموظفين ولا يشملها الإقفال. اختر من تريد نقل عمولاته من حسابه، ثم أقفل
+                الشهر ليظهر له سطر واحد بنصيبه.
+              </span>
+            </p>
+            {credited.map((e) => (
+              <label key={e.employee_id} className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(e.employee_id)}
+                  onChange={() =>
+                    setPicked((prev) => (prev.includes(e.employee_id) ? prev.filter((id) => id !== e.employee_id) : [...prev, e.employee_id]))
+                  }
+                />
+                <span className="font-bold">{e.name}</span>
+                <span className="text-xs text-text-secondary">
+                  {e.count} قيد · <bdi>{money(e.amount)}</bdi> ر.س
+                </span>
+              </label>
+            ))}
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleMove}
+              disabled={picked.length === 0 || isFetching || moveMutation.isPending}
+              isLoading={moveMutation.isPending}
+            >
+              نقل العمولات من حسابات الموظفين
+            </Button>
           </div>
         )}
 
@@ -107,7 +164,14 @@ export const CommissionClosingModal: React.FC = () => {
               <tbody>
                 {employees.map((e) => (
                   <tr key={e.employee_id} className="border-b border-border-default">
-                    <td className="p-2 font-bold text-text-primary">{e.name}</td>
+                    <td className="p-2 text-text-primary">
+                      <span className="font-bold">{e.name}</span>
+                      {(e.other_credits ?? []).map((c, i) => (
+                        <span key={i} className="block text-xs text-text-secondary">
+                          <bdi>{c.date}</bdi> · {c.description}: <bdi>{money(c.amount)}</bdi>
+                        </span>
+                      ))}
+                    </td>
                     <td className="p-2"><bdi>{money(e.total)}</bdi></td>
                     <td className="p-2"><bdi>{money(e.earlier)}</bdi></td>
                     <td className="p-2">
@@ -133,6 +197,12 @@ export const CommissionClosingModal: React.FC = () => {
                 </tr>
               </tfoot>
             </table>
+            {cleared.map((a) => (
+              <p key={a.account_id} className="text-xs text-text-secondary">
+                سبق إخراج <bdi>{money(a.already_cleared)}</bdi> ر.س من «{a.name}»، فسيُسجل هذا الجزء على حساب التسوية ولن يصبح رصيد
+                الحساب سالبًا.
+              </p>
+            ))}
             <div className="flex items-center justify-between gap-3">
               <p className={`text-xs font-semibold ${invalid ? 'text-status-danger-text' : 'text-text-secondary'}`}>
                 {invalid ? 'مجموع الأنصبة أكبر من إجمالي العمولات أو يوجد نصيب غير صالح.' : <>المتبقي للشركة: <bdi>{money(remaining)}</bdi> ر.س</>}
@@ -148,6 +218,29 @@ export const CommissionClosingModal: React.FC = () => {
               </Button>
             </div>
           </>
+        )}
+
+        {moves.length > 0 && (
+          <div className="border-t border-border-default pt-3">
+            <h6 className="mb-2 text-sm font-bold text-text-primary">عمولات نُقلت من حسابات الموظفين</h6>
+            {moves.map((m) => (
+              <div key={m.move_id} className="flex items-center justify-between gap-3 border-b border-border-default py-2 text-xs">
+                <span className="font-bold text-text-primary">{m.month}</span>
+                <span className="flex-1 text-text-secondary">
+                  {m.employees.map((e) => `${e.name}: ${money(e.amount)}`).join('، ')}
+                </span>
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  onClick={() => handleUndoMove(m.move_id, m.month)}
+                  disabled={undoMoveMutation.isPending}
+                >
+                  <Undo2 size={13} className="me-1" />
+                  تراجع عن النقل
+                </Button>
+              </div>
+            ))}
+          </div>
         )}
 
         {data && data.closings.length > 0 && (

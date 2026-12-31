@@ -439,6 +439,16 @@ export interface CommissionClosingEmployee {
   total: number;
   /** The part of `total` that belongs to earlier months. */
   earlier: number;
+  /** Salary, a share entered by hand, ...: shown so the same money is not given twice. */
+  other_credits?: { date: string; description: string; amount: number }[];
+}
+
+/** Commissions of a month sitting on the employee's own account. */
+export interface CreditedCommissions {
+  employee_id: number;
+  name: string;
+  count: number;
+  amount: number;
 }
 
 export interface CommissionClosingRecord {
@@ -454,11 +464,15 @@ export interface CommissionClosingPreview {
   start_month: string;
   employees: CommissionClosingEmployee[];
   total: number;
+  accounts?: { account_id: number; name: string; amount: number; balance: number; already_cleared: number }[];
+  credited?: CreditedCommissions[];
   already_credited: { count: number; amount: number };
   closings: CommissionClosingRecord[];
+  moves?: { move_id: string; month: string; employees: CreditedCommissions[] }[];
 }
 
 const COMMISSION_CLOSING_URL = '/treasury-accounts/commission-closing';
+const COMMISSION_MOVE_URL = '/treasury-accounts/commission-move';
 
 export const useCommissionClosingPreview = (month: string, enabled: boolean) =>
   useQuery<CommissionClosingPreview>({
@@ -488,3 +502,11 @@ export const useUndoCommissionClosing = () =>
   useCommissionClosingMutation((closing_id: string) =>
     apiClient.delete(COMMISSION_CLOSING_URL, { params: { closing_id } })
   );
+
+export const useMoveCommissions = () =>
+  useCommissionClosingMutation((payload: { month: string; employees: { employee_id: number; count: number; amount: number }[] }) =>
+    apiClient.post(COMMISSION_MOVE_URL, payload)
+  );
+
+export const useUndoCommissionMove = () =>
+  useCommissionClosingMutation((move_id: string) => apiClient.delete(COMMISSION_MOVE_URL, { params: { move_id } }));
