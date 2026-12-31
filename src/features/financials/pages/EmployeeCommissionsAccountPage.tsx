@@ -545,6 +545,13 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
                         <TrendingDown size={13} />
                         <span>تسوية صرف</span>
                       </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="flex items-center gap-2 text-xs font-semibold text-text-primary cursor-pointer py-2"
+                        onClick={() => openModal('commissionClosing')}
+                      >
+                        <Award size={13} />
+                        <span>إقفال عمولات الشهر</span>
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}

@@ -427,3 +427,64 @@ export const useMigrateCommissions = () => {
     },
   });
 };
+
+// ========================================
+// MONTHLY COMMISSION CLOSING
+// ========================================
+
+export interface CommissionClosingEmployee {
+  employee_id: number;
+  name: string;
+  /** Everything still held for him up to the end of the month. */
+  total: number;
+  /** The part of `total` that belongs to earlier months. */
+  earlier: number;
+}
+
+export interface CommissionClosingRecord {
+  closing_id: string;
+  month: string;
+  created_at: string;
+  total: number;
+  employees: { employee_id: number; name: string; total: number; share: number }[];
+}
+
+export interface CommissionClosingPreview {
+  month: string;
+  start_month: string;
+  employees: CommissionClosingEmployee[];
+  total: number;
+  already_credited: { count: number; amount: number };
+  closings: CommissionClosingRecord[];
+}
+
+const COMMISSION_CLOSING_URL = '/treasury-accounts/commission-closing';
+
+export const useCommissionClosingPreview = (month: string, enabled: boolean) =>
+  useQuery<CommissionClosingPreview>({
+    queryKey: ['commission-closing', month],
+    queryFn: async () => {
+      const { data } = await apiClient.get<ApiResponse<CommissionClosingPreview>>(COMMISSION_CLOSING_URL, { params: { month } });
+      return data.data;
+    },
+    enabled: enabled && Boolean(month),
+    staleTime: 0,
+    retry: false,
+  });
+
+// A closing moves the commission, holding, settlement and employee accounts, so every cached balance is stale.
+const useCommissionClosingMutation = <T>(mutationFn: (payload: T) => Promise<unknown>) => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries() });
+};
+
+export const useCloseCommissions = () =>
+  useCommissionClosingMutation(
+    (payload: { month: string; employees: { employee_id: number; total: number; share: number }[] }) =>
+      apiClient.post(COMMISSION_CLOSING_URL, payload)
+  );
+
+export const useUndoCommissionClosing = () =>
+  useCommissionClosingMutation((closing_id: string) =>
+    apiClient.delete(COMMISSION_CLOSING_URL, { params: { closing_id } })
+  );
