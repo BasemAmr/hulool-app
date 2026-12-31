@@ -7,6 +7,7 @@ import NotificationBell from '@/layouts/admin/NotificationBell';
 import ThemeToggleButton from '@/shared/ui/primitives/ThemeToggleButton';
 import FontSizeToggleButton from '@/shared/ui/primitives/FontSizeToggleButton';
 import {
+  Award,
   LayoutDashboard, NotebookText, Users, Settings,
   Building, Calculator, Home, Briefcase, Plus, Receipt,
   CreditCard, AlertTriangle, UserCog, Wallet, Landmark,
@@ -22,7 +23,7 @@ import {
 } from '@/shared/ui/shadcn/dropdown-menu';
 import Button from '@/shared/ui/primitives/Button';
 import { useGetEmployeesForSelection } from '@/features/employees/api/employeeQueries';
-import { useGetTreasuryAccounts } from '@/features/financials/api/treasuryQueries';
+import { useCommissionExpenseConfig, useGetTreasuryAccounts } from '@/features/financials/api/treasuryQueries';
 import type { TreasuryAccount } from '@/api/types';
 import {
   buildSettlementQabdPreset,
@@ -147,6 +148,19 @@ const Navbar = () => {
     [treasuryAccounts]
   );
 
+  // Every account that receives commissions: the default one, those assigned to employees, and those
+  // marked for the role. A new one shows up here as soon as it is assigned.
+  const { data: commissionConfig } = useCommissionExpenseConfig();
+  const commissionAccounts = useMemo(() => {
+    const ids = new Set([
+      Number(commissionConfig?.assigned_account?.id),
+      ...(commissionConfig?.employees ?? []).map((employee) => Number(employee.custom_account_id)),
+    ]);
+    return treasuryAccounts.filter((account: TreasuryAccount) =>
+      ids.has(Number(account.id)) || (account.metadata && JSON.stringify(account.metadata).includes('employee_commissions')));
+  }, [treasuryAccounts, commissionConfig]);
+  const isCommissionsActive = /^\/financial-center\/(commission-accounts|employee-commissions)\//.test(location.pathname);
+
   const match = location.pathname.match(/\/financial-center\/treasury-accounts\/(\d+)/);
   const activeAccountId = match ? match[1] : null;
   const isCashboxActive = activeAccountId ? cashboxAccounts.some((a: any) => String(a.id) === activeAccountId) : false;
@@ -160,7 +174,7 @@ const Navbar = () => {
     { path: '/tasks?type=Other', icon: Briefcase, label: 'أخرى' }
   ];
 
-  const isFinancialActive = location.pathname.startsWith('/financial-center') && !isCashboxActive && !isBankActive;
+  const isFinancialActive = location.pathname.startsWith('/financial-center') && !isCashboxActive && !isBankActive && !isCommissionsActive;
   const isTasksActive = location.pathname.startsWith('/tasks');
 
   // Shared menuItem style with icon FIRST in JSX (renders on the RIGHT edge in RTL)
@@ -351,6 +365,35 @@ const Navbar = () => {
             )}
           </NavHoverDropdown>
 
+          {/* العمولات Dropdown */}
+          <NavHoverDropdown
+            className="min-w-56 text-right max-h-[70vh] overflow-y-auto"
+            trigger={
+              <button className={navItemClass(isCommissionsActive)}>
+                <Award size={15} />
+                <span>العمولات</span>
+                <ChevronDown size={13} className="opacity-80" />
+              </button>
+            }
+          >
+            <div onClick={() => openModal('commissionExpenseManager')} className={managementItemClass}>
+              <Settings size={16} className="text-current flex-shrink-0" />
+              <span className="whitespace-nowrap">إدارة حسابات العمولات</span>
+            </div>
+            <div className="border-t my-1" style={{ borderColor: 'var(--token-navbar-dropdown-divider)' }} />
+            {commissionAccounts.length === 0 ? (
+              <div className="py-4 text-center text-xs text-text-secondary">
+                لا توجد حسابات عمولات
+              </div>
+            ) : (
+              commissionAccounts.map((account) => (
+                <Link key={account.id} to={`/financial-center/commission-accounts/${account.id}`} className={listItemClass}>
+                  <span className="whitespace-nowrap">{account.name}</span>
+                </Link>
+              ))
+            )}
+          </NavHoverDropdown>
+
           {/* المركز المالي Dropdown */}
           <NavHoverDropdown
             className="w-64 text-right"
@@ -452,14 +495,14 @@ const Navbar = () => {
         {/* Right Side Actions */}
         <div className="flex items-center gap-2 mr-auto">
           {/* Search */}
-          <div className="relative hidden sm:block w-64 ml-2">
+          <div className="relative hidden sm:block w-28 min-[1440px]:w-64 ml-2">
             <div
               className="flex items-center w-full px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors shadow-2xs bg-white/20 dark:bg-slate-900/50 border border-white/30 dark:border-sky-500/30 text-white placeholder:text-white/70 hover:bg-white/25"
               onClick={handleSearchFocus}
             >
               <Search size={14} className="ml-2 text-white/80" />
               <span className="text-white/85">بحث سريع...</span>
-              <span className="mr-auto text-[10px] font-mono border border-white/30 dark:border-sky-500/30 px-1.5 py-0.5 rounded bg-white/15 dark:bg-slate-800 text-white">Ctrl K</span>
+              <span className="hidden min-[1440px]:inline mr-auto text-[10px] font-mono border border-white/30 dark:border-sky-500/30 px-1.5 py-0.5 rounded bg-white/15 dark:bg-slate-800 text-white">Ctrl K</span>
             </div>
           </div>
 

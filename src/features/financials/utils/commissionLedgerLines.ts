@@ -4,16 +4,22 @@ import type { CommissionFigures, CommissionLedger, CommissionLedgerRow } from '.
 /**
  * The commission ledger as printed lines. The table, the Excel file and the PDF all render this one
  * list, so grouping, order and totals cannot differ between them.
+ *
+ * - month: heading of a month group
+ * - row: one ledger entry
+ * - subtotal / total: the four amounts summed
+ * - figure / balance: one figure under the total (opening, settled, final balance)
  */
-export interface CommissionLedgerLine extends CommissionFigures {
-  kind: 'opening' | 'row' | 'subtotal' | 'total';
+export interface CommissionLedgerLine {
+  kind: 'month' | 'row' | 'subtotal' | 'total' | 'figure' | 'balance';
   key: string;
   date: string;
   /** «مهمة 1389» for a commission row, «سند 1001» for a voucher: tells two similar rows apart. */
   number: string;
   employee_name: string;
   description: string;
-  balance: number;
+  /** Task amount, task cost, net profit, commission. Null prints as an empty cell. */
+  amounts: (number | null)[];
   row?: CommissionLedgerRow;
 }
 
@@ -25,15 +31,10 @@ export const commissionMonthLabel = (month: string): string => {
   return `${MONTHS[Number(number) - 1]} ${year}`;
 };
 
-const NO_FIGURES: CommissionFigures = { task_amount: 0, expense_amount: 0, net_amount: 0, commission: 0, settled: 0 };
-
-const figures = (from: CommissionFigures): CommissionFigures => ({
-  task_amount: from.task_amount,
-  expense_amount: from.expense_amount,
-  net_amount: from.net_amount,
-  commission: from.commission,
-  settled: from.settled,
-});
+const EMPTY = [null, null, null, null];
+const amountsOf = (from: CommissionFigures) => [from.task_amount, from.expense_amount, from.net_amount, from.commission];
+const money = (value: number) =>
+  new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
 export function buildCommissionLedgerLines(ledger: CommissionLedger): CommissionLedgerLine[] {
   const { transactions, months, totals } = ledger;
@@ -41,14 +42,12 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
 
   const grouped = months.length > 1;
   const lines: CommissionLedgerLine[] = [];
-  const summary = (kind: CommissionLedgerLine['kind'], key: string, description: string, balance: number, from = NO_FIGURES) =>
-    lines.push({ kind, key, date: '', number: '', employee_name: '', description, balance, ...figures(from) });
-
-  if (!grouped) summary('opening', 'opening', 'الرصيد الافتتاحي', totals.opening);
+  const summary = (kind: CommissionLedgerLine['kind'], key: string, description: string, amounts: (number | null)[]) =>
+    lines.push({ kind, key, date: '', number: '', employee_name: '', description, amounts });
 
   for (const month of months) {
     const label = commissionMonthLabel(month.month);
-    if (grouped) summary('opening', `opening-${month.month}`, `${label} - الرصيد الافتتاحي`, month.opening);
+    if (grouped) summary('month', `month-${month.month}`, label, EMPTY);
     for (const row of transactions) {
       if (row.month !== month.month) continue;
       lines.push({
@@ -57,16 +56,19 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
         date: row.transaction_date.slice(0, 10),
         number: serialLabel(row),
         employee_name: row.employee_name || '—',
-        description: row.description,
-        balance: row.balance,
+        // A settlement is not a commission, so its amount stays out of the summed columns.
+        description: row.is_commission ? row.description : `${row.description} (المسدد: ${money(row.settled)})`,
+        amounts: row.is_commission ? amountsOf(row) : EMPTY,
         row,
-        ...figures(row),
       });
     }
-    if (grouped) summary('subtotal', `subtotal-${month.month}`, `إجمالي ${label}`, month.closing, month);
+    if (grouped) summary('subtotal', `subtotal-${month.month}`, `إجمالي ${label}`, amountsOf(month));
   }
 
-  summary('total', 'total', 'الإجمالي النهائي', totals.closing, totals);
+  summary('total', 'total', 'الإجمالي النهائي', amountsOf(totals));
+  if (totals.opening) summary('figure', 'opening', 'الرصيد الافتتاحي', [null, null, null, totals.opening]);
+  if (totals.settled) summary('figure', 'settled', 'المسدد', [null, null, null, -totals.settled]);
+  summary('balance', 'balance', 'الرصيد النهائي', [null, null, null, totals.closing]);
   return lines;
 }
 
@@ -79,5 +81,5 @@ export interface CommissionLedgerReport {
 }
 
 export const COMMISSION_LEDGER_HEADERS = [
-  'التاريخ', 'الرقم', 'الموظف', 'البيان', 'مبلغ المهمة', 'المصروفات', 'الصافي', 'العمولة', 'المسدد', 'الرصيد',
+  'التاريخ', 'الرقم', 'الموظف', 'البيان', 'مبلغ المهمة', 'تكلفة المهمة', 'الربح الصافي', 'عمولة الموظف',
 ];
