@@ -683,7 +683,7 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
     {
       id: 'description',
       key: 'description',
-      title: 'الوصف',
+      title: 'البيان',
       type: 'custom',
       component: DescriptionCell,
       grow: 2,
@@ -694,7 +694,10 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
       title: 'مدين',
       type: 'custom',
       component: DebitCell,
-      grow: 1,
+      // About half the old stretched width: the three number columns sit close together
+      // and the description (البيان) takes the remaining space.
+      width: 120,
+      grow: 0,
       cellClassName: ({ rowData }) => {
         if (rowData.is_summary) return 'ledger-summary-debit text-center';
         return rowData.debit_val > 0 ? 'ledger-debit-cell text-center' : '';
@@ -706,7 +709,10 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
       title: 'دائن',
       type: 'custom',
       component: CreditCell,
-      grow: 1,
+      // About half the old stretched width: the three number columns sit close together
+      // and the description (البيان) takes the remaining space.
+      width: 120,
+      grow: 0,
       cellClassName: ({ rowData }) => {
         if (rowData.is_summary) return 'ledger-summary-credit text-center';
         return rowData.credit_val > 0 ? 'ledger-credit-cell text-center' : '';
@@ -718,7 +724,10 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
       title: 'الرصيد النهائي',
       type: 'custom',
       component: BalanceCell,
-      grow: 1,
+      // About half the old stretched width: the three number columns sit close together
+      // and the description (البيان) takes the remaining space.
+      width: 120,
+      grow: 0,
       cellClassName: ({ rowData }) => {
         const val = Number(rowData?.balance_val ?? 0);
         const isNeg = val < 0;
