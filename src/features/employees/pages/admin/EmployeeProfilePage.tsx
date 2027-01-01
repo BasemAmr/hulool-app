@@ -191,7 +191,7 @@ const EmployeeProfilePage = () => {
 
   const modeOptions = [
     { key: 'dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
-    { key: 'transactions', label: 'المعاملات', icon: Activity },
+    { key: 'transactions', label: 'مستحقات الموظف', icon: Activity },
     { key: 'tasks', label: 'المهام', icon: FileText },
     { key: 'clients', label: 'العملاء', icon: UsersIcon },
     { key: 'invoices', label: 'الفواتير', icon: CreditCard },

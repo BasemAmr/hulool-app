@@ -8,10 +8,11 @@ import type { CommissionFigures, CommissionLedger, CommissionLedgerRow } from '.
  * - month: heading of a month group
  * - row: one ledger entry
  * - subtotal / total: the four amounts summed
- * - figure / balance: one figure under the total (opening, settled, final balance)
+ * - opening: the balance carried into the period, always the first line
+ * - figure / balance: one figure under the total (settled, final balance)
  */
 export interface CommissionLedgerLine {
-  kind: 'month' | 'row' | 'subtotal' | 'total' | 'figure' | 'balance';
+  kind: 'opening' | 'month' | 'row' | 'subtotal' | 'total' | 'figure' | 'balance';
   key: string;
   date: string;
   /** «مهمة 1389» for a commission row, «سند 1001» for a voucher: tells two similar rows apart. */
@@ -45,6 +46,7 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
   const summary = (kind: CommissionLedgerLine['kind'], key: string, description: string, amounts: (number | null)[]) =>
     lines.push({ kind, key, date: '', number: '', employee_name: '', description, amounts });
 
+  summary('opening', 'opening', 'الرصيد الافتتاحي', [null, null, null, totals.opening]);
   for (const month of months) {
     const label = commissionMonthLabel(month.month);
     if (grouped) summary('month', `month-${month.month}`, label, EMPTY);
@@ -56,8 +58,8 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
         date: row.transaction_date.slice(0, 10),
         number: serialLabel(row),
         employee_name: row.employee_name || '—',
-        // A settlement is not a commission, so its amount stays out of the summed columns.
-        description: row.is_commission ? row.description : `${row.description} (المسدد: ${money(row.settled)})`,
+        // A settlement is not a commission, so its amount stays out of the summed columns. It comes first: a long text can be cut.
+        description: row.is_commission ? row.description : `المسدد ${money(row.settled)} - ${row.description}`,
         amounts: row.is_commission ? amountsOf(row) : EMPTY,
         row,
       });
@@ -66,7 +68,6 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
   }
 
   summary('total', 'total', 'الإجمالي النهائي', amountsOf(totals));
-  if (totals.opening) summary('figure', 'opening', 'الرصيد الافتتاحي', [null, null, null, totals.opening]);
   if (totals.settled) summary('figure', 'settled', 'المسدد', [null, null, null, -totals.settled]);
   summary('balance', 'balance', 'الرصيد النهائي', [null, null, null, totals.closing]);
   return lines;

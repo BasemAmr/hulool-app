@@ -9,7 +9,7 @@ import FontSizeToggleButton from '@/shared/ui/primitives/FontSizeToggleButton';
 import {
   Home, ClipboardList, Users, LogOut,
   Search, ChevronDown, Plus, FileSpreadsheet,
-  Settings, Wallet, Landmark, CreditCard
+  Settings, Wallet, Landmark, CreditCard, Award
 } from 'lucide-react';
 import { useGetMyTreasuryAccounts } from '@/features/financials/api/treasuryQueries';
 import { useModalStore } from '@/shared/stores/modalStore';
@@ -129,7 +129,7 @@ const EmployeeNavbar = () => {
     () => myTreasuryAccounts.filter((a) => a.sub_type === 'bank'),
     [myTreasuryAccounts]
   );
-  const otherAccounts = useMemo(() => {
+  const { commissionAccounts, otherAccounts } = useMemo(() => {
     const parseMeta = (meta: any) => {
       if (!meta) return null;
       if (typeof meta === 'string') {
@@ -137,20 +137,23 @@ const EmployeeNavbar = () => {
       }
       return meta;
     };
-    return myTreasuryAccounts.filter((t) => {
+    const isCommissions = (t: { metadata?: unknown }) => parseMeta(t.metadata)?.role === 'employee_commissions';
+    const other = myTreasuryAccounts.filter((t) => {
       const meta = parseMeta(t.metadata);
       const isSettlement =
         meta?.is_settlement === true ||
         meta?.is_settlement === 'true' ||
         meta?.type === 'settlement';
-      return t.sub_type !== 'cashbox' && t.sub_type !== 'bank' && !isSettlement;
+      return t.sub_type !== 'cashbox' && t.sub_type !== 'bank' && !isSettlement && !isCommissions(t);
     });
+    return { commissionAccounts: myTreasuryAccounts.filter(isCommissions), otherAccounts: other };
   }, [myTreasuryAccounts]);
 
   const match = location.pathname.match(/\/employee\/(?:treasury|commission)-accounts\/(\d+)/);
   const activeAccountId = match ? match[1] : null;
   const isCashboxActive = activeAccountId ? cashboxAccounts.some((a) => String(a.id) === activeAccountId) : false;
   const isBankActive = activeAccountId ? bankAccounts.some((a) => String(a.id) === activeAccountId) : false;
+  const isCommissionsActive = activeAccountId ? commissionAccounts.some((a) => String(a.id) === activeAccountId) : false;
   const isOtherActive = activeAccountId ? otherAccounts.some((a) => String(a.id) === activeAccountId) : false;
 
   const handleSearchFocus = () => {
@@ -298,26 +301,7 @@ const EmployeeNavbar = () => {
               </div>
             </NavHoverDropdown>
 
-            {/* 5. حسابات اخرى Dropdown */}
-            {otherAccounts.length > 0 && (
-              <NavHoverDropdown
-                className="min-w-48 text-right max-h-80 overflow-y-auto"
-                trigger={
-                  <button className={navItemClass(isOtherActive)}>
-                    <span>حسابات أخرى</span>
-                    <ChevronDown size={13} className="opacity-80" />
-                  </button>
-                }
-              >
-                {otherAccounts.map((account) => (
-                  <Link key={account.id} to={`/employee/treasury-accounts/${account.id}`} className={listItemClass}>
-                    <span className="whitespace-nowrap">{account.name}</span>
-                  </Link>
-                ))}
-              </NavHoverDropdown>
-            )}
-
-            {/* 6. المهام Dropdown */}
+            {/* 5. المهام Dropdown */}
             <NavHoverDropdown
               className="w-48 text-right"
               trigger={
@@ -339,7 +323,7 @@ const EmployeeNavbar = () => {
               </Link>
             </NavHoverDropdown>
 
-            {/* 7. سجل المعاملات — restored from the original employee navigation; the transactions_log switch hides it */}
+            {/* 6. مستحقات الموظف: the employee's own statement; the transactions_log switch hides it */}
             {showTransactionsLog && (
               <NavLink
                 to="/employee/financials?tab=history"
@@ -348,8 +332,56 @@ const EmployeeNavbar = () => {
                 }
               >
                 <FileSpreadsheet size={15} />
-                <span>سجل المعاملات</span>
+                <span>مستحقات الموظف</span>
               </NavLink>
+            )}
+
+            {/* 7. عمولات الموظفين: straight to the page, or a list when he can view more than one account */}
+            {commissionAccounts.length === 1 && (
+              <Link to={`/employee/commission-accounts/${commissionAccounts[0].id}`} className={navItemClass(isCommissionsActive)}>
+                <Award size={15} />
+                <span>عمولات الموظفين</span>
+              </Link>
+            )}
+            {commissionAccounts.length > 1 && (
+              <NavHoverDropdown
+                className="min-w-48 text-right max-h-80 overflow-y-auto"
+                trigger={
+                  <button className={navItemClass(isCommissionsActive)}>
+                    <Award size={15} />
+                    <span>عمولات الموظفين</span>
+                    <ChevronDown size={13} className="opacity-80" />
+                  </button>
+                }
+              >
+                {commissionAccounts.map((account) => (
+                  <Link key={account.id} to={`/employee/commission-accounts/${account.id}`} className={listItemClass}>
+                    <span className="whitespace-nowrap">{account.name}</span>
+                  </Link>
+                ))}
+              </NavHoverDropdown>
+            )}
+
+            {/* 8. حسابات أخرى Dropdown, always last */}
+            {(otherAccounts.length > 0 || commissionAccounts.length > 0) && (
+              <NavHoverDropdown
+                className="min-w-48 text-right max-h-80 overflow-y-auto"
+                trigger={
+                  <button className={navItemClass(isOtherActive)}>
+                    <span>حسابات أخرى</span>
+                    <ChevronDown size={13} className="opacity-80" />
+                  </button>
+                }
+              >
+                {otherAccounts.length === 0 && (
+                  <div className="py-4 px-4 text-center text-xs text-text-secondary">لا توجد حسابات أخرى</div>
+                )}
+                {otherAccounts.map((account) => (
+                  <Link key={account.id} to={`/employee/treasury-accounts/${account.id}`} className={listItemClass}>
+                    <span className="whitespace-nowrap">{account.name}</span>
+                  </Link>
+                ))}
+              </NavHoverDropdown>
             )}
           </div>
         </div>
@@ -389,7 +421,18 @@ const EmployeeNavbar = () => {
               align="end"
               className="w-56 text-right z-[9999] nav-dropdown-panel rounded-xl p-1.5 backdrop-blur-md"
             >
-              {/* The navigation bar is hidden on phones, so its حسابات أخرى are listed here. */}
+              {/* The navigation bar is hidden on phones, so its commission accounts and حسابات أخرى are listed here. */}
+              {commissionAccounts.length > 0 && (
+                <div className="md:hidden">
+                  <div className="px-3 pt-1.5 pb-1 text-[11px] font-bold opacity-70">عمولات الموظفين</div>
+                  {commissionAccounts.map((account) => (
+                    <DropdownMenuItem key={account.id} asChild className="cursor-pointer py-2 px-3 text-xs font-bold rounded-lg nav-dropdown-item">
+                      <Link to={`/employee/commission-accounts/${account.id}`}>{account.name}</Link>
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator className="my-1" style={{ backgroundColor: 'var(--token-navbar-dropdown-divider)' }} />
+                </div>
+              )}
               {otherAccounts.length > 0 && (
                 <div className="md:hidden">
                   <div className="px-3 pt-1.5 pb-1 text-[11px] font-bold opacity-70">حسابات أخرى</div>
