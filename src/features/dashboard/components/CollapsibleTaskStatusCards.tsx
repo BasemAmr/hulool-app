@@ -21,7 +21,10 @@ const CollapsibleTaskStatusCards: React.FC<CollapsibleTaskStatusCardsProps> = ({
   totalPaidAmount,
   isLoading
 }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  // On a phone the open panel covers a quarter of the screen, so it starts collapsed there.
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  );
 
   return (
     <div

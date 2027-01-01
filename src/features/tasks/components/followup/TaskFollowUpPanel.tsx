@@ -64,7 +64,7 @@ const TaskFollowUpPanel: React.FC = () => {
       
       {/* Drawer Panel */}
       <div 
-        className="fixed right-0 top-0 h-full w-96 bg-card shadow-xl transition-transform flex flex-col"
+        className="fixed right-0 top-0 h-full w-full max-w-sm bg-card shadow-xl transition-transform flex flex-col"
         style={{ 
           zIndex: 1045,
           transform: 'translateX(0)'

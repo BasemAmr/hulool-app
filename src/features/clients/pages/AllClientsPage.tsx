@@ -127,7 +127,7 @@ const AllClientsPage = () => {
   return (
     <div>
       {/* Compact header with add button next to title */}
-      <div className="flex justify-between items-center mb-3 py-2">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-3 py-2">
         {/* Title and Add Button */}
         <div className="flex items-center gap-3">
           <h5 className="mb-0 text-primary font-bold text-xl">{t('clients.title')}</h5>
@@ -139,9 +139,9 @@ const AllClientsPage = () => {
         </div>
         
         {/* Search and Export */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {/* Compact Search */}
-          <div className="relative min-w-[200px]">
+          <div className="relative w-full sm:w-auto sm:min-w-[200px]">
             <input
               type="text"
               className="w-full px-3 py-1.5 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
@@ -162,7 +162,7 @@ const AllClientsPage = () => {
           </div>
 
           {/* Region Filter */}
-          <div className="min-w-[150px]">
+          <div className="flex-1 sm:flex-none sm:min-w-[150px]">
             <RegionSelect
               value={regionFilter}
               onChange={setRegionFilter}

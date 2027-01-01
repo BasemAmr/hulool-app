@@ -170,7 +170,7 @@ const DashboardPage = () => {
     }
 
     return (
-        <div className="relative pb-[20px] dir-rtl" dir="rtl">
+        <div className="relative pb-16 md:pb-[20px] dir-rtl" dir="rtl">
             {/* Collapsible Task Status Cards - Fixed at Bottom */}
             <CollapsibleTaskStatusCards
                 stats={stats || {

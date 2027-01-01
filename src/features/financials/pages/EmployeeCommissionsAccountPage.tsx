@@ -441,7 +441,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
             </div>
 
             {/* Center: Back button + Title + Transaction & Settlement Buttons */}
-            <div className="order-first flex items-center justify-center gap-2.5 py-2 min-[1500px]:py-3 shrink-0 min-[1500px]:order-none min-[1500px]:flex-1">
+            <div className="order-first flex flex-wrap min-[1500px]:flex-nowrap items-center justify-center gap-2.5 py-2 min-[1500px]:py-3 min-[1500px]:shrink-0 min-[1500px]:order-none min-[1500px]:flex-1">
               <div className="hidden min-[1500px]:flex-1" aria-hidden="true" />
               <button
                 onClick={handleBack}
@@ -453,14 +453,14 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
               <div className="shrink-0 text-primary">
                 <Award size={22} />
               </div>
-              <div className="flex items-center min-w-0">
+              <div className="flex items-center min-w-0 max-w-full">
                 <span className="text-sm font-bold text-text-primary truncate min-w-0">
                   {account?.name || 'عمولات ايرادات الموظفين'}
                 </span>
               </div>
 
               {/* Transactions Buttons targeting this account: Qabd, Sarf, and Settlement */}
-              <div className="flex items-center gap-1.5 ms-2 shrink-0">
+              <div className="flex items-center justify-center gap-1.5 min-[1500px]:ms-2 shrink-0 w-full min-[1500px]:w-auto">
                 {canTransact && (
                   <>
                     <Button

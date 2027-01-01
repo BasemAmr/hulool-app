@@ -16,7 +16,7 @@
  * First column in your definition = rightmost column in the grid.
  */
 
-import React, { useMemo, useCallback, useRef } from 'react';
+import React, { useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { DataSheetGrid } from 'react-datasheet-grid';
 import type { Column, CellProps, ContextMenuItem } from 'react-datasheet-grid';
 import 'react-datasheet-grid/dist/style.css';
@@ -485,6 +485,23 @@ function HuloolDataGrid<T extends Record<string, any>>({
     return [...processedColumns].reverse();
   }, [processedColumns]);
 
+  // True when the columns' minimum widths add up to more than the container is wide.
+  const [needsScroll, setNeedsScroll] = React.useState(false);
+  const minTotal = useMemo(
+    () => reversedColumns.reduce((sum, c) => sum + (c.width || c.minWidth || 100), 0),
+    [reversedColumns]
+  );
+  const gridMounted = safeData.length > 0; // the container only exists once there are rows
+  useLayoutEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const measure = () => { setNeedsScroll(root.clientWidth > 0 && root.clientWidth < minTotal); };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [minTotal, gridMounted]);
+
   // Convert to DSG columns with copyValue for Ctrl+C support
   const dsgColumns = useMemo(() => {
     return reversedColumns.map(col => {
@@ -522,8 +539,13 @@ function HuloolDataGrid<T extends Record<string, any>>({
           ...(col.columnData || {}),
         },
         cellClassName: col.cellClassName,
-        // Use fixed width if specified, otherwise use minWidth of 100
-        basis: col.width || col.minWidth || 0,
+        // Use fixed width if specified, otherwise use minWidth of 100.
+        // When the columns need more room than the container has (a phone), a basis of 0 lets
+        // react-datasheet-grid shrink the growing columns to zero width - the client name column
+        // vanished from the receivables table. Start them at their minimum there so the grid
+        // scrolls sideways instead. On wide screens the original basis of 0 is kept, so desktop
+        // column widths are exactly what they were.
+        basis: col.width || col.minWidth || (needsScroll ? 100 : 0),
         minWidth: col.width || col.minWidth || 100,
         maxWidth: col.width || undefined,
         grow: col.grow ?? 1,
@@ -533,7 +555,7 @@ function HuloolDataGrid<T extends Record<string, any>>({
         copyValue: getCopyValue,
       } as Column<T>;
     });
-  }, [reversedColumns]);
+  }, [reversedColumns, needsScroll]);
 
   // Calculate row class for alternating colors
   const getRowClassName = useCallback(({ rowIndex, rowData }: { rowIndex: number; rowData: T }) => {
@@ -564,6 +586,46 @@ function HuloolDataGrid<T extends Record<string, any>>({
     const customClass = rowClassName ? rowClassName(rowData) : '';
     return customClass ? `${baseClass} ${customClass}` : baseClass;
   }, [typeField, data, rowClassName]);
+  // The grid scrolls inside a left-to-right container (see `.dsg-container { direction: ltr }`)
+  // and the columns are reversed, so the first column in reading order (the name) is at the far
+  // RIGHT of the scrollable area. scrollLeft starts at 0, which is the far left: on a phone the
+  // grid opened on the last columns (status, actions) and hid the name. Start at the right edge,
+  // where an Arabic reader expects to begin. Done once per set of columns, not on every data
+  // change, so scroll-pagination does not throw the user's position back.
+  const columnsKey = dsgColumns.map((c) => c.id).join('|');
+  const hasRows = safeData.length > 0;
+  useLayoutEffect(() => {
+    const root = containerRef.current;
+    if (!hasRows || !root) return;
+    // react-datasheet-grid sizes its columns and re-renders a few times after the first paint
+    // (scrollWidth changed 900 -> 700 in testing and the scroll position fell back to 0), so a
+    // single assignment is lost. Re-apply on every frame for a short moment, and stop for good
+    // as soon as the user touches, wheels or drags the grid so their own scrolling wins.
+    let userScrolled = false;
+    const stop = () => { userScrolled = true; };
+    root.addEventListener('touchstart', stop, { passive: true });
+    root.addEventListener('wheel', stop, { passive: true });
+    root.addEventListener('pointerdown', stop, { passive: true });
+    const startedAt = performance.now();
+    let frame = 0;
+    const tick = () => {
+      if (userScrolled || performance.now() - startedAt > 1500) return;
+      const scroller = root.querySelector<HTMLElement>('.dsg-container');
+      if (scroller && scroller.scrollWidth > scroller.clientWidth) {
+        const target = scroller.scrollWidth - scroller.clientWidth;
+        if (Math.abs(scroller.scrollLeft - target) > 1) scroller.scrollLeft = target;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener('touchstart', stop);
+      root.removeEventListener('wheel', stop);
+      root.removeEventListener('pointerdown', stop);
+    };
+  }, [columnsKey, hasRows]);
+
   // Loading state
   // Only replace the grid with a full-page spinner when there is nothing to show yet.
   // Unmounting on every load blanked the table during scroll-pagination and, because the
@@ -587,6 +649,8 @@ function HuloolDataGrid<T extends Record<string, any>>({
   return (
     <div className={`hulool-data-grid ${className}`} ref={containerRef}>
       <DataSheetGrid<T>
+        // Remount when the basis rule flips: the grid kept the zero-width layout it computed first.
+        key={needsScroll ? 'scroll' : 'fit'}
         value={data}
         columns={dsgColumns}
         height={calculatedHeight}
