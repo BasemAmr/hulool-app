@@ -4,7 +4,7 @@ import { COMMISSION_LEDGER_HEADERS } from '@/features/financials/utils/commissio
 import type { CommissionLedgerReport } from '@/features/financials/utils/commissionLedgerLines';
 
 const COLUMNS = COMMISSION_LEDGER_HEADERS.length;
-const FILLS: Record<string, string> = { opening: 'FFF3F4F6', month: 'FFF3F4F6', subtotal: 'FFDCE6F1', total: 'FFB8CCE4', figure: 'FFF3F4F6', balance: 'FFB8CCE4' };
+const FILLS: Record<string, string> = { opening: 'FFF3F4F6', month: 'FFF3F4F6', subtotal: 'FFDCE6F1', total: 'FFB8CCE4', figure: 'FFF3F4F6', balance: 'FFB8CCE4', share: 'FFDCE6F1' };
 // Task amount, task cost, net profit, commission: same colours as the screen.
 const AMOUNT_COLORS = ['FF111827', 'FFB91C1C', 'FF15803D', 'FF3DA35D'];
 

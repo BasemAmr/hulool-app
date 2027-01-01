@@ -60,6 +60,18 @@ export interface CommissionLedger {
   spans_closed_months: boolean;
   /** Sent to employees: true when the server left out the commissions of others. */
   own_only?: boolean;
+  /**
+   * On an account split in equal shares: what each employee is due of the whole period, whatever the rows are
+   * filtered by. Null on other accounts, missing on an older plugin.
+   */
+  equal_split?: {
+    /** What is divided: the opening balance plus the commissions of the period. */
+    total: number;
+    settled: number;
+    /** Still in the account at the end of the period. */
+    remaining: number;
+    shares: { employee_id: number; name: string; share: number; mine: boolean }[];
+  } | null;
 }
 
 export const useCommissionLedger = (accountId: number, filters: CommissionLedgerFilters) =>
