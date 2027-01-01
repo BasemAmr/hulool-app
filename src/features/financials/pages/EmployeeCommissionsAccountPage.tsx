@@ -276,10 +276,15 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
   const singleEmployeeName = singleEmployeeId ? selectedEmployees[0]?.display_name : undefined;
 
   const { data: ledger, isLoading: isLoadingLedger, isFetching, error: ledgerError } = useCommissionLedger(accountId, filters);
-  const lines = useMemo(() => (ledger ? buildCommissionLedgerLines(ledger) : []), [ledger]);
+  const lines = useMemo(() => (ledger ? buildCommissionLedgerLines(ledger, employeeIds) : []), [ledger, employeeIds]);
   const totals = ledger?.totals;
   // On a pooled account an employee reads everyone's commissions, as the admin does; elsewhere only his own.
   const showsEveryone = isAdmin || ledger?.own_only === false;
+  // On an account split in equal shares: the picked employee's share, else the reader's own, else anybody's.
+  const shares = ledger?.equal_split?.shares ?? [];
+  const pickedShare = shares.find((share) => employeeIds.includes(share.employee_id));
+  const shownShare = pickedShare ?? (employeeIds.length ? undefined : shares.find((share) => share.mine) ?? shares[0]);
+  const shareLabel = pickedShare && employeeIds.length === 1 ? `نصيب ${pickedShare.name}` : shownShare?.mine ? 'نصيبك' : 'نصيب كل موظف';
 
   if (isLoadingAccount) {
     return <div className="p-6 text-center text-text-secondary">جاري التحميل...</div>;
@@ -346,11 +351,11 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
       <div className="p-6 space-y-4 text-right" dir="rtl">
         {/* Header and Filter Card */}
         <div className="lg:sticky lg:top-0 lg:z-40 bg-bg-surface border border-border-default rounded-xl shadow-sm overflow-hidden">
-          <div className="relative flex flex-col lg:flex-row lg:items-stretch">
+          <div className="relative flex flex-col min-[1500px]:flex-row min-[1500px]:items-stretch">
             {/* RTL start (right): Filter Fields */}
-            <div className="header-inline-filters flex flex-nowrap items-center gap-2 p-3 lg:flex-wrap lg:justify-end min-w-0 shrink-0 overflow-x-auto lg:overflow-x-visible">
+            <div className="header-inline-filters flex flex-nowrap items-center gap-2 p-3 min-[1500px]:flex-wrap min-[1500px]:justify-end min-w-0 shrink-0 overflow-x-auto min-[1500px]:overflow-x-visible">
               {/* Search */}
-              <div className="relative w-36 shrink-0 lg:w-44 lg:shrink">
+              <div className="relative w-36 shrink-0 min-[1500px]:w-44 min-[1500px]:shrink">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="text"
@@ -436,8 +441,8 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
             </div>
 
             {/* Center: Back button + Title + Transaction & Settlement Buttons */}
-            <div className="order-first flex items-center justify-center gap-2.5 py-2 lg:py-3 shrink-0 lg:order-none lg:flex-1">
-              <div className="hidden lg:flex-1" aria-hidden="true" />
+            <div className="order-first flex items-center justify-center gap-2.5 py-2 min-[1500px]:py-3 shrink-0 min-[1500px]:order-none min-[1500px]:flex-1">
+              <div className="hidden min-[1500px]:flex-1" aria-hidden="true" />
               <button
                 onClick={handleBack}
                 className="shrink-0 p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-surface-muted transition-colors cursor-pointer"
@@ -561,15 +566,16 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="hidden lg:flex-1" aria-hidden="true" />
+              <div className="hidden min-[1500px]:flex-1" aria-hidden="true" />
             </div>
 
             {/* RTL end (left): Totals Cells */}
-            <div className="flex items-stretch shrink-0 border-t lg:border-t-0 lg:border-s border-border-default overflow-x-auto lg:overflow-x-visible">
+            <div className="flex items-stretch shrink-0 border-t min-[1500px]:border-t-0 min-[1500px]:border-s border-border-default overflow-x-auto min-[1500px]:overflow-x-visible">
               <LedgerStatCell label="الرصيد الافتتاحي" value={totals?.opening ?? 0} tone="balance" divider />
               <LedgerStatCell label="إجمالي العمولات" value={totals?.commission ?? 0} tone="credit" divider />
               <LedgerStatCell label="إجمالي المسدد" value={totals?.settled ?? 0} tone="debit" divider />
-              <LedgerStatCell label="الرصيد النهائي" value={totals?.closing ?? 0} tone="balance" divider />
+              {!pickedShare && <LedgerStatCell label="الرصيد النهائي" value={totals?.closing ?? 0} tone="balance" divider />}
+              {shownShare && <LedgerStatCell label={shareLabel} value={shownShare.share} tone="credit" divider />}
               <div className="flex items-center gap-2 px-3">
                 <DropdownMenu dir="rtl">
                   <DropdownMenuTrigger asChild>

@@ -22,7 +22,7 @@ const CSS = `
   td.a2 { color: #15803d; }
   td.a3 { color: #3da35d; font-weight: 700; }
   tr.opening td, tr.month td, tr.figure td { background: #f3f4f6; font-weight: 700; }
-  tr.subtotal td { background: #dce6f1; font-weight: 700; }
+  tr.subtotal td, tr.share td { background: #dce6f1; font-weight: 700; }
   tr.total td, tr.balance td { background: #b8cce4; font-weight: 800; font-size: 12px; }
   td.negative { color: #b91c1c; }
   .foot { position: absolute; bottom: 14px; left: 32px; right: 32px; font-size: 11px; text-align: center; }

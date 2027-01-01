@@ -10,9 +10,10 @@ import type { CommissionFigures, CommissionLedger, CommissionLedgerRow } from '.
  * - subtotal / total: the four amounts summed
  * - opening: the balance carried into the period, always the first line
  * - figure / balance: one figure under the total (settled, final balance)
+ * - share: what one employee is due on an account split in equal shares
  */
 export interface CommissionLedgerLine {
-  kind: 'opening' | 'month' | 'row' | 'subtotal' | 'total' | 'figure' | 'balance';
+  kind: 'opening' | 'month' | 'row' | 'subtotal' | 'total' | 'figure' | 'balance' | 'share';
   key: string;
   date: string;
   /** «مهمة 1389» for a commission row, «سند 1001» for a voucher: tells two similar rows apart. */
@@ -37,8 +38,15 @@ const amountsOf = (from: CommissionFigures) => [from.task_amount, from.expense_a
 const money = (value: number) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
-export function buildCommissionLedgerLines(ledger: CommissionLedger): CommissionLedgerLine[] {
-  const { transactions, months, totals } = ledger;
+/** The settlements carry no employee, so what is unpaid is known for the account only. */
+const splitStatus = ({ settled, remaining }: NonNullable<CommissionLedger['equal_split']>): string => {
+  if (remaining < 0.01) return 'مسدد بالكامل';
+  return settled > 0 ? `المتبقي في الحساب للجميع ${money(remaining)}` : 'لم يُسدد بعد';
+};
+
+/** @param employeeIds the employee filter; empty means everyone */
+export function buildCommissionLedgerLines(ledger: CommissionLedger, employeeIds: number[] = []): CommissionLedgerLine[] {
+  const { transactions, months, totals, equal_split: split } = ledger;
   if (!totals.count && !totals.opening) return [];
 
   const grouped = months.length > 1;
@@ -69,7 +77,20 @@ export function buildCommissionLedgerLines(ledger: CommissionLedger): Commission
 
   summary('total', 'total', 'الإجمالي النهائي', amountsOf(totals));
   if (totals.settled) summary('figure', 'settled', 'المسدد', [null, null, null, -totals.settled]);
-  summary('balance', 'balance', 'الرصيد النهائي', [null, null, null, totals.closing]);
+  if (!split || !employeeIds.length) {
+    summary('balance', 'balance', 'الرصيد النهائي', [null, null, null, totals.closing]);
+  } else {
+    // His own tasks are not what he is due here, so they must not read as his balance.
+    summary('figure', 'balance', 'عمولات المهام مع الرصيد الافتتاحي (وليست النصيب المستحق)', [null, null, null, totals.closing]);
+  }
+  for (const share of split?.shares ?? []) {
+    if (employeeIds.length && !employeeIds.includes(share.employee_id)) continue;
+    lines.push({
+      kind: 'share', key: `share-${share.employee_id}`, date: '', number: '', employee_name: share.name,
+      description: `نصيبه بالتساوي من إجمالي ${money(split!.total)} - ${splitStatus(split!)}`,
+      amounts: [null, null, null, share.share],
+    });
+  }
   return lines;
 }
 

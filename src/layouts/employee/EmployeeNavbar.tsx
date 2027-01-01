@@ -172,7 +172,7 @@ const EmployeeNavbar = () => {
 
   // Navigation link & dropdown trigger styling matching oceanic/sapphire navbar theme
   const navItemClass = (isActive: boolean) =>
-    `flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-all outline-none cursor-pointer whitespace-nowrap ${
+    `flex items-center gap-1.5 px-1.5 min-[1200px]:px-3 py-2 text-xs font-bold rounded-lg transition-all outline-none cursor-pointer whitespace-nowrap ${
       isActive
         ? 'bg-white/25 dark:bg-sky-500/25 text-white dark:text-sky-100 border border-white/35 dark:border-sky-400/30 shadow-2xs'
         : 'text-white/90 dark:text-sky-100/85 hover:bg-white/15 dark:hover:bg-sky-500/15 hover:text-white border border-transparent'
@@ -406,7 +406,7 @@ const EmployeeNavbar = () => {
           <DropdownMenu>
             <DropdownMenuTrigger className="outline-none cursor-pointer">
               <div className="flex items-center gap-2 rounded-full p-1 pr-2 transition-colors border border-white/25 hover:bg-white/15 cursor-pointer">
-                <div className="text-right hidden md:block">
+                <div className="text-right hidden min-[1200px]:block">
                   <div className="text-xs font-bold leading-none text-white">{user?.display_name || 'موظف'}</div>
                   <div className="text-[10px] text-white/80 mt-1">
                     {user?.commission_rate ? `عمولة ${user.commission_rate}%` : 'موظف'}
