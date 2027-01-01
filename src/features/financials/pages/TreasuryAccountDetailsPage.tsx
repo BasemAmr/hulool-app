@@ -761,7 +761,7 @@ export const TreasuryAccountDetailsPage = () => {
                 filters in DOM order, otherwise in RTL it lands at the far right and pushes the
                 search box into the middle. min-w-0 lets the account name + subtitle truncate
                 instead of wrapping onto extra lines on a phone. */}
-            <div className="order-first flex items-center justify-center gap-2.5 py-2 lg:py-3 shrink-0 lg:order-none lg:flex-1">
+            <div className="order-first flex flex-wrap lg:flex-nowrap items-center justify-center gap-2.5 py-2 lg:py-3 lg:shrink-0 lg:order-none lg:flex-1">
               <div className="hidden lg:flex-1" aria-hidden="true" />
               <button
                 onClick={handleBack}
@@ -773,7 +773,7 @@ export const TreasuryAccountDetailsPage = () => {
               <div className="shrink-0 text-primary">
                 <Landmark size={20} />
               </div>
-              <div className="flex items-baseline min-w-0">
+              <div className="flex items-baseline min-w-0 max-w-full">
                 <span className="text-sm font-bold text-text-primary truncate min-w-0">{account?.name || ''}</span>
                 {subtitle && <span className="text-xs text-text-secondary mr-2 truncate min-w-0">{subtitle}</span>}
                 {isDesignatedCommissionExpense && (
@@ -789,7 +789,7 @@ export const TreasuryAccountDetailsPage = () => {
               </div>
 
               {/* Transactions Buttons targeting this Treasury Account: Qabd & Sarf for all, Settlement for Admin */}
-              <div className="flex items-center gap-1.5 ms-3 shrink-0">
+              <div className="flex items-center justify-center gap-1.5 lg:ms-3 shrink-0 w-full lg:w-auto">
                 <Button
                   variant="outline-success"
                   size="sm"

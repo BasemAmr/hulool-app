@@ -50,7 +50,7 @@ const EmployeePageWrapper = () => {
           scrollbarColor: 'var(--token-border-strong) var(--token-bg-surface)'
         }}
       >
-        <div className="p-6 min-h-full" dir="rtl">
+        <div className="p-3 md:p-6 min-h-full" dir="rtl">
           <Outlet />
         </div>
       </main>

@@ -427,8 +427,8 @@ const AllEmployeesPage = () => {
   return (
     <div className="space-y-3" dir="rtl">
       {/* ── Top Header ──────────────────────────────────────────────────────── */}
-      <header className="flex justify-between items-center py-1">
-        <div className="flex items-center gap-2">
+      <header className="flex flex-wrap justify-between items-center gap-2 py-1">
+        <div className="flex flex-wrap items-center gap-2">
           <h5 className="mb-0 text-primary font-bold" style={{ fontSize: '1.1rem' }}>
             جميع الموظفين
           </h5>
@@ -478,8 +478,8 @@ const AllEmployeesPage = () => {
         </div>
 
         {/* Search */}
-        <div className="flex items-center gap-2">
-          <div className="relative" style={{ minWidth: '240px' }}>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:flex-none sm:min-w-[240px]">
             <Search
               size={14}
               className="absolute text-text-secondary"

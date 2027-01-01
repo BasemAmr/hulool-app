@@ -34,9 +34,9 @@ const EmployeeNotificationsHeader: React.FC<EmployeeNotificationsHeaderProps> = 
   return (
     <Card className="border-0 shadow-sm mb-4">
       <CardContent>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex-1">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
                 {unreadCount > 0 ? (
                   <BellRing size={24} className="text-status-warning-text" />

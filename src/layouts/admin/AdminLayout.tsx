@@ -31,7 +31,7 @@ const PageWrapper = () => {
           scrollbarColor: 'var(--token-border-strong) var(--token-bg-surface)'
         }}
       >
-        <div className="[direction:rtl] p-6 min-h-full w-full">
+        <div className="[direction:rtl] p-3 md:p-6 min-h-full w-full">
 
           <Outlet /> {/* Child routes will be rendered here */}
          </div>

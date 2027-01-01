@@ -58,7 +58,7 @@ const Toast = ({ id, type, title, message, duration = 5000, onClose }: ToastProp
   const Icon = config.icon;
 
   return (
-    <div className={`${config.bgClass} rounded-r-lg p-4 mb-3 min-w-[350px] max-w-[450px] animate-in slide-in-from-right-full duration-300`}>
+    <div className={`${config.bgClass} rounded-r-lg p-4 mb-3 min-w-[min(350px,90vw)] max-w-[450px] animate-in slide-in-from-right-full duration-300`}>
       <div className="flex items-start gap-3">
         <div className={`mt-0.5 ${config.iconClass}`}>
           <Icon size={20} strokeWidth={2.5} />

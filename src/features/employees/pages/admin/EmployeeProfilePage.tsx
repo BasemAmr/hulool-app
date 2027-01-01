@@ -47,12 +47,12 @@ const EmployeeHeader: React.FC<EmployeePageHeader> = ({ employee, onSarf, onQabd
       </div>
 
       {/* Mode Selection Cards */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
         {modeOptions.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => onModeChange(key)}
-            className={`px-4 py-2 rounded-md font-bold text-lg transition-colors ${activeMode === key
+            className={`px-3 md:px-4 py-2 rounded-md font-bold text-sm md:text-lg whitespace-nowrap transition-colors ${activeMode === key
               ? 'bg-primary text-primary-foreground shadow-sm'
               : 'bg-background text-text-secondary hover:bg-background hover:text-text-primary'
               }`}
@@ -64,13 +64,13 @@ const EmployeeHeader: React.FC<EmployeePageHeader> = ({ employee, onSarf, onQabd
       </div>
 
       {/* Action Buttons */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {/* سند قبض */}
         <Button
           variant="outline-success"
           size="sm"
           onClick={onQabd}
-          className='font-bold text-lg rounded-md px-4 py-2 flex items-center gap-1'
+          className='font-bold text-sm md:text-lg rounded-md px-3 md:px-4 py-2 flex items-center gap-1'
         >
           <TrendingUp size={16} />
           سند قبض
@@ -80,7 +80,7 @@ const EmployeeHeader: React.FC<EmployeePageHeader> = ({ employee, onSarf, onQabd
           variant="outline-danger"
           size="sm"
           onClick={onSarf}
-          className='font-bold text-lg rounded-md px-4 py-2 flex items-center gap-1'
+          className='font-bold text-sm md:text-lg rounded-md px-3 md:px-4 py-2 flex items-center gap-1'
         >
           <TrendingDown size={16} />
           سند صرف
@@ -91,7 +91,7 @@ const EmployeeHeader: React.FC<EmployeePageHeader> = ({ employee, onSarf, onQabd
             <Button
               variant="outline-secondary"
               size="sm"
-              className='font-bold text-lg rounded-md px-4 py-2 flex items-center gap-1'
+              className='font-bold text-sm md:text-lg rounded-md px-3 md:px-4 py-2 flex items-center gap-1'
             >
               <span>سند تسوية</span>
               <ChevronDown size={16} />
@@ -198,7 +198,7 @@ const EmployeeProfilePage = () => {
   ] as const;
 
   return (
-    <div className="p-6">
+    <div className="p-0 md:p-6">
       <EmployeeHeader
         employee={employee}
         onSarf={handleSarf}
@@ -213,16 +213,11 @@ const EmployeeProfilePage = () => {
 
       {/* Dashboard View - Admin Employee Management - 3 Panel Layout */}
       {activeMode === 'dashboard' && (
-        <div
-          className="grid gap-2"
-          style={{
-            height: 'calc(100vh - 280px)',
-            // increatse the fraction of tasks admin row card SLIGHTLY on expense of tasks panel
-            gridTemplateColumns: '  1fr 1fr 1.5fr'
-          }}
-        >
+        // One column on phones and tablets: three side-by-side panels left each about 100px wide.
+        // From lg up it is the original three panels at a fixed height.
+        <div className="grid gap-2 grid-cols-1 lg:grid-cols-[1fr_1fr_1.5fr] lg:h-[calc(100vh-280px)]">
           {/* Tasks Panel - 0.25 fraction */}
-          <div style={{ height: '100%', overflow: 'hidden' }}>
+          <div className="h-[70vh] lg:h-full overflow-hidden">
             <Card className="shadow-sm h-full flex flex-col rounded-none">
               <CardHeader className="bg-bg-surface border-b border-border-default border-l-4 border-l-primary py-2 flex-shrink-0">
                 <h6 className="mb-0 font-medium text-sm text-text-primary">العملاء ذوي المهام النشطة</h6>
@@ -234,12 +229,12 @@ const EmployeeProfilePage = () => {
           </div>
 
           {/* Invoices Panel - 0.25 fraction */}
-          <div style={{ height: '100%', overflow: 'hidden' }}>
+          <div className="h-[70vh] lg:h-full overflow-hidden">
             <AdminEmployeeInvoicesPanel employeeId={employeeTableId} />
           </div>
 
           {/* Transactions Panel - 0.5 fraction */}
-          <div style={{ height: '100%', overflow: 'hidden' }}>
+          <div className="h-[70vh] lg:h-full overflow-hidden">
             <AdminEmployeeTransactionsPanel employeeId={employeeTableId} employeeName={employee.display_name} />
           </div>
         </div>
