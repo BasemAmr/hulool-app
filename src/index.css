@@ -1419,6 +1419,26 @@ html[data-theme='dark'] .client-card-table th {
   font-weight: 700;
 }
 
+/* The statement text takes two lines before it is cut. */
+.hulool-data-grid .dsg-cell.ledger-description .hulool-cell-content {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  height: auto !important;
+  white-space: normal !important;
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+/* The opening balance reads as one line: no lines between its cells. */
+.hulool-data-grid .dsg-row.ledger-opening-row .dsg-cell {
+  border-left-color: transparent !important;
+}
+.hulool-data-grid .dsg-row.ledger-opening-row .hulool-cell-content {
+  justify-content: center !important;
+  text-align: center !important;
+}
+
 .hulool-data-grid .dsg-row.ledger-summary-row .dsg-cell,
 .hulool-data-grid .dsg-row.ledger-summary-row:hover .dsg-cell,
 .hulool-data-grid .dsg-row.treasury-summary-row .dsg-cell,

@@ -58,6 +58,8 @@ export interface CommissionLedger {
   totals: CommissionPeriodTotals;
   carry_from: string;
   spans_closed_months: boolean;
+  /** Sent to employees: true when the server left out the commissions of others. */
+  own_only?: boolean;
 }
 
 export const useCommissionLedger = (accountId: number, filters: CommissionLedgerFilters) =>

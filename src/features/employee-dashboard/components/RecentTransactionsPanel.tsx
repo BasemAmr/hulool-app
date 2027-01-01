@@ -182,7 +182,7 @@ const RecentTransactionsPanel: React.FC<RecentTransactionsPanelProps> = ({
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <h6 className="mb-0 font-semibold text-text-primary text-sm">
-              كشف حساب
+              مستحقات الموظف
             </h6>
             <Select value={period.month.toString()} onValueChange={handleMonthChange}>
               <SelectTrigger className="h-8 w-[120px] bg-background text-xs text-text-primary">

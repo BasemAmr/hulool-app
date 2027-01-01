@@ -38,6 +38,8 @@ export interface HuloolGridColumn<T = any> {
   key: keyof T | string;
   /** Fixed width in pixels (optional - uses fit-content if not specified) */
   width?: number;
+  /** Width a growing column never goes below; the grid scrolls sideways instead */
+  minWidth?: number;
   /** Flex grow factor (default: 1, use 0 for fixed-width columns) */
   grow?: number;
   /** Custom cell component (for type='custom') */
@@ -521,8 +523,8 @@ function HuloolDataGrid<T extends Record<string, any>>({
         },
         cellClassName: col.cellClassName,
         // Use fixed width if specified, otherwise use minWidth of 100
-        basis: col.width || 0,
-        minWidth: col.width || 100,
+        basis: col.width || col.minWidth || 0,
+        minWidth: col.width || col.minWidth || 100,
         maxWidth: col.width || undefined,
         grow: col.grow ?? 1,
         shrink: 0,

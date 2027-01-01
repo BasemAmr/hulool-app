@@ -353,7 +353,7 @@ const AdminEmployeeTransactionsPanel: React.FC<AdminEmployeeTransactionsPanelPro
       <div className="px-4 py-2 border-b border-border-default border-l-4 border-l-[color:var(--token-status-success-text)] bg-bg-surface flex-shrink-0">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <h6 className="m-0 font-bold text-text-primary text-base">كشف حساب</h6>
+            <h6 className="m-0 font-bold text-text-primary text-base">مستحقات الموظف</h6>
             <Select value={selectedMonth.toString()} onValueChange={handleMonthChange}>
               <SelectTrigger className="w-[100px] h-7 text-text-primary text-sm">
                 <SelectValue placeholder="الشهر" />

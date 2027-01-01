@@ -36,7 +36,7 @@ const EmployeeFinancialsPage = () => {
       <div className="w-full p-4">
         <Alert variant="destructive">
           <AlertTitle>خطأ في تحميل البيانات</AlertTitle>
-          <AlertDescription>{error.message || 'حدث خطأ أثناء تحميل سجل المعاملات'}</AlertDescription>
+          <AlertDescription>{error.message || 'حدث خطأ أثناء تحميل مستحقات الموظف'}</AlertDescription>
         </Alert>
       </div>
     );

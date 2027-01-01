@@ -21,7 +21,7 @@ const CSS = `
   td.a1 { color: #b91c1c; }
   td.a2 { color: #15803d; }
   td.a3 { color: #3da35d; font-weight: 700; }
-  tr.month td, tr.figure td { background: #f3f4f6; font-weight: 700; }
+  tr.opening td, tr.month td, tr.figure td { background: #f3f4f6; font-weight: 700; }
   tr.subtotal td { background: #dce6f1; font-weight: 700; }
   tr.total td, tr.balance td { background: #b8cce4; font-weight: 800; font-size: 12px; }
   td.negative { color: #b91c1c; }
@@ -35,6 +35,15 @@ const money = (value: number) =>
 function lineElement(doc: Document, line: CommissionLedgerLine): HTMLTableRowElement {
   const row = doc.createElement('tr');
   row.className = line.kind;
+  if (line.kind === 'opening') {
+    const label = row.appendChild(doc.createElement('td'));
+    label.colSpan = COMMISSION_LEDGER_HEADERS.length - 1;
+    label.textContent = line.description;
+    const amount = row.appendChild(doc.createElement('td'));
+    amount.textContent = money(line.amounts[3] ?? 0);
+    amount.className = (line.amounts[3] ?? 0) < 0 ? 'negative' : 'a3';
+    return row;
+  }
   const cells = [
     line.date, line.number, line.employee_name, line.description,
     ...line.amounts.map((value) => (value === null ? '' : money(value))),

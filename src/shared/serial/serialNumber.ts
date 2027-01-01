@@ -36,7 +36,7 @@ export const serialSourceOfEmployeeRow = (row: {
   related_object_id: row.related_task_id,
 });
 
-/** «سند 1001», «مهمة 1389», or an empty string for a row that has neither (an invoice row, a transfer). */
+/** «سند 1001», «مهمة 1389», or an empty string for a row that has neither (an invoice row, a salary accrual). */
 export const serialLabel = (row: SerialSource): string => {
   const voucher = voucherNumberOf(row);
   if (voucher !== null) return `سند ${voucher}`;

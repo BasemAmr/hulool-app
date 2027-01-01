@@ -159,14 +159,14 @@ const LineActionsCell = React.memo(({ rowData }: { rowData: CommissionLedgerLine
 LineActionsCell.displayName = 'LineActionsCell';
 
 const COLUMNS: HuloolGridColumn<CommissionLedgerLine>[] = [
-  { id: 'date', title: COMMISSION_LEDGER_HEADERS[0], key: 'date', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center' },
-  { id: 'number', title: COMMISSION_LEDGER_HEADERS[1], key: 'number', type: 'text', width: 105, grow: 0, cellClassName: () => 'text-center tabular-nums' },
-  { id: 'employee_name', title: COMMISSION_LEDGER_HEADERS[2], key: 'employee_name', type: 'text', width: 130, grow: 0, cellClassName: () => 'text-center font-bold text-text-primary' },
-  { id: 'description', title: COMMISSION_LEDGER_HEADERS[3], key: 'description', type: 'text', grow: 2, cellClassName: () => 'font-bold text-text-primary text-sm' },
+  { id: 'date', title: COMMISSION_LEDGER_HEADERS[0], key: 'date', type: 'text', width: 95, grow: 0, cellClassName: () => 'text-center' },
+  { id: 'number', title: COMMISSION_LEDGER_HEADERS[1], key: 'number', type: 'text', width: 95, grow: 0, cellClassName: () => 'text-center tabular-nums' },
+  { id: 'employee_name', title: COMMISSION_LEDGER_HEADERS[2], key: 'employee_name', type: 'text', width: 115, grow: 0, cellClassName: () => 'text-center font-bold text-text-primary' },
+  { id: 'description', title: COMMISSION_LEDGER_HEADERS[3], key: 'description', type: 'text', minWidth: 250, grow: 2, cellClassName: () => 'ledger-description font-bold text-text-primary text-sm' },
   ...AMOUNT_CELLS.map((component, index): HuloolGridColumn<CommissionLedgerLine> => ({
-    id: `amount-${index}`, title: COMMISSION_LEDGER_HEADERS[index + 4], key: 'amounts', type: 'custom', width: 120, grow: 0, component,
+    id: `amount-${index}`, title: COMMISSION_LEDGER_HEADERS[index + 4], key: 'amounts', type: 'custom', width: 100, grow: 0, component,
   })),
-  { id: 'actions', title: 'إجراءات', key: 'key', type: 'custom', width: 230, grow: 0, component: LineActionsCell },
+  { id: 'actions', title: 'إجراءات', key: 'key', type: 'custom', width: 200, grow: 0, component: LineActionsCell },
 ];
 
 type PeriodMode = 'month' | 'all' | 'custom';
@@ -278,6 +278,8 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
   const { data: ledger, isLoading: isLoadingLedger, isFetching, error: ledgerError } = useCommissionLedger(accountId, filters);
   const lines = useMemo(() => (ledger ? buildCommissionLedgerLines(ledger) : []), [ledger]);
   const totals = ledger?.totals;
+  // On a pooled account an employee reads everyone's commissions, as the admin does; elsewhere only his own.
+  const showsEveryone = isAdmin || ledger?.own_only === false;
 
   if (isLoadingAccount) {
     return <div className="p-6 text-center text-text-secondary">جاري التحميل...</div>;
@@ -305,7 +307,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
       accountName: account.name,
       filterLines: [
         `الفترة: ${periodLabel}`,
-        `الموظفون: ${!isAdmin ? user?.display_name ?? '' : employeeIds.length ? selectedEmployees.map((employee) => employee.display_name).join('، ') : 'كل الموظفين'}`,
+        `الموظفون: ${!showsEveryone ? user?.display_name ?? '' : employeeIds.length ? selectedEmployees.map((employee) => employee.display_name).join('، ') : 'كل الموظفين'}`,
         ...(search ? [`البحث: ${search}`] : []),
         ...(closedMonthsNote ? [closedMonthsNote] : []),
       ],
@@ -418,8 +420,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
                 />
               ))}
 
-              {/* The server gives an employee his own commissions only, so there is nobody to choose. */}
-              {isAdmin && <CommissionEmployeeFilter employees={employees} selected={employeeIds} onChange={setEmployeeIds} />}
+              {showsEveryone && <CommissionEmployeeFilter employees={employees} selected={employeeIds} onChange={setEmployeeIds} />}
 
               {/* Reset */}
               {hasActiveFilters && (
@@ -620,7 +621,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
             showId={false}
             isLoading={isLoadingLedger}
             emptyMessage={`لا توجد عمولات في الفترة المحددة (${periodLabel})`}
-            rowClassName={(line) => (line.kind === 'row' ? '' : 'ledger-summary-row')}
+            rowClassName={(line) => (line.kind === 'row' ? '' : line.kind === 'opening' ? 'ledger-summary-row ledger-opening-row' : 'ledger-summary-row')}
           />
           {ledger && lines.length > 0 && (
             <div className="py-2 border-t border-border-default bg-bg-surface-muted/30 text-center text-xs text-text-secondary">

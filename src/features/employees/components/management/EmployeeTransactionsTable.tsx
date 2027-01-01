@@ -905,7 +905,7 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
               <Receipt size={20} />
             </div>
             <div className="flex items-baseline min-w-0">
-              <span className="text-sm font-bold text-text-primary truncate min-w-0">كشف معاملات الموظف</span>
+              <span className="text-sm font-bold text-text-primary truncate min-w-0">مستحقات الموظف</span>
               {pagination.total !== undefined && (
                 <span className="text-xs text-text-secondary mr-2 font-normal truncate min-w-0">
                   ({pagination.total} حركة)
@@ -984,7 +984,7 @@ const EmployeeTransactionsTable: React.FC<EmployeeTransactionsTableProps> = ({
         onExportFiltered={handleExportFiltered}
         onExportFull={handleExportFull}
         onExportDateRange={handleExportDateRange}
-        title="تصدير كشف معاملات الموظف"
+        title="تصدير مستحقات الموظف"
       />
     </div>
   );
