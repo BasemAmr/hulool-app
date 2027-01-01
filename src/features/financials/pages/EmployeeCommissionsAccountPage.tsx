@@ -353,9 +353,9 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
         <div className="lg:sticky lg:top-0 lg:z-40 bg-bg-surface border border-border-default rounded-xl shadow-sm overflow-hidden">
           <div className="relative flex flex-col min-[1500px]:flex-row min-[1500px]:items-stretch">
             {/* RTL start (right): Filter Fields */}
-            <div className="header-inline-filters flex flex-nowrap items-center gap-2 p-3 min-[1500px]:flex-wrap min-[1500px]:justify-end min-w-0 shrink-0 overflow-x-auto min-[1500px]:overflow-x-visible">
+            <div className="header-inline-filters flex flex-wrap items-center gap-2 p-3 min-[1500px]:justify-end min-w-0 min-[1500px]:shrink-0">
               {/* Search */}
-              <div className="relative w-36 shrink-0 min-[1500px]:w-44 min-[1500px]:shrink">
+              <div className="relative w-full min-[1500px]:w-44">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="text"
@@ -377,7 +377,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
               </div>
 
               {/* Period */}
-              <div className="w-28 shrink-0">
+              <div className="flex-1 min-w-[7rem] min-[1500px]:flex-none min-[1500px]:w-28">
                 <Select value={mode} onValueChange={(value) => setMode(value as PeriodMode)}>
                   <SelectTrigger aria-label="الفترة" className="h-9 w-full rounded-lg border-border-default bg-background/50 text-xs font-medium shadow-sm">
                     <SelectValue />
@@ -391,7 +391,7 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
               </div>
 
               {mode === 'month' && (
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex flex-1 items-center justify-between gap-1 min-[1500px]:flex-none min-[1500px]:justify-start">
                   <button type="button" title="الشهر السابق" className={monthButtonClass} onClick={() => setMonth(shiftMonth(month, -1))}>
                     <ChevronRight size={14} />
                   </button>
@@ -570,13 +570,14 @@ export const EmployeeCommissionsAccountPage: React.FC = () => {
             </div>
 
             {/* RTL end (left): Totals Cells */}
-            <div className="flex items-stretch shrink-0 border-t min-[1500px]:border-t-0 min-[1500px]:border-s border-border-default overflow-x-auto min-[1500px]:overflow-x-visible">
+            {/* Phone and tablet: the totals sit in a grid (two or four to a row) instead of one long row that had to be swiped sideways. */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 min-[1500px]:flex min-[1500px]:items-stretch min-[1500px]:shrink-0 border-t min-[1500px]:border-t-0 min-[1500px]:border-s border-border-default [&>div]:border-b [&>div]:border-b-border-default min-[1500px]:[&>div]:border-b-0">
               <LedgerStatCell label="الرصيد الافتتاحي" value={totals?.opening ?? 0} tone="balance" divider />
               <LedgerStatCell label="إجمالي العمولات" value={totals?.commission ?? 0} tone="credit" divider />
               <LedgerStatCell label="إجمالي المسدد" value={totals?.settled ?? 0} tone="debit" divider />
               {!pickedShare && <LedgerStatCell label="الرصيد النهائي" value={totals?.closing ?? 0} tone="balance" divider />}
               {shownShare && <LedgerStatCell label={shareLabel} value={shownShare.share} tone="credit" divider />}
-              <div className="flex items-center gap-2 px-3">
+              <div className="col-span-full flex items-center justify-end gap-2 px-3 py-2 min-[1500px]:py-0 [&]:border-b-0">
                 <DropdownMenu dir="rtl">
                   <DropdownMenuTrigger asChild>
                     <Button

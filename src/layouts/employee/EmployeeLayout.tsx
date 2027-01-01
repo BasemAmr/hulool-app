@@ -54,7 +54,8 @@ const EmployeePageWrapper = () => {
           <Outlet />
         </div>
       </main>
-      {showStatusBar && <EmployeeStatusBar />}
+      {/* Task counts belong to the dashboard only; on the client and ledger pages the bar took screen space for nothing. */}
+      {showStatusBar && location.pathname === '/employee/dashboard' && <EmployeeStatusBar />}
       <ModalManager />
       <TaskFollowUpPanel />
     </div>

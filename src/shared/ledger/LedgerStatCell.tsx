@@ -29,7 +29,7 @@ export const LedgerStatCell: React.FC<{
   divider?: boolean;
 }> = ({ label, value, tone, divider }) => (
   <div
-    className={`flex flex-col justify-center px-5 py-1.5 ${divider ? 'border-e border-border-default' : ''}`}
+    className={`flex flex-col justify-center px-3 sm:px-5 py-1.5 ${divider ? 'border-e border-border-default' : ''}`}
   >
     <span className="text-xs leading-tight text-text-secondary whitespace-nowrap">{label}</span>
     <span className={`text-lg leading-tight font-bold whitespace-nowrap ${TONE_CLASS[tone]}`}>
