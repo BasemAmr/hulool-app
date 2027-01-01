@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Award, RotateCcw, CheckCircle2, Users, AlertCircle, Save, Building2, Undo2 } from 'lucide-react';
+import { Award, RotateCcw, CheckCircle2, Users, AlertCircle, Save, Building2, Undo2, Scale } from 'lucide-react';
 import BaseModal from '@/shared/ui/layout/BaseModal';
 import Button from '@/shared/ui/primitives/Button';
 import { useModalStore } from '@/shared/stores/modalStore';
@@ -7,12 +7,19 @@ import { useToast } from '@/shared/hooks/useToast';
 import {
   useCommissionExpenseConfig,
   useSetCommissionExpenseAccount,
+  useSetCommissionSplit,
   useSetEmployeeCommissionAccount,
   useResetAllEmployeesCommissionAccounts,
   useMigrateCommissions,
 } from '../api/treasuryQueries';
+import type { CommissionSplit } from '../api/treasuryQueries';
 import { formatCurrency } from '@/shared/utils/formatUtils';
 import { Spinner } from '@/shared/ui/shadcn/spinner';
+
+const SPLIT_OPTIONS: { value: CommissionSplit; label: string; hint: string }[] = [
+  { value: 'equal', label: 'أنصبة متساوية', hint: 'يُقسم إجمالي الحساب بالتساوي، ويرى كل موظف لديه صلاحية العرض الحساب كاملًا.' },
+  { value: 'own', label: 'لكل موظف عمولاته فقط', hint: 'يأخذ كل موظف عمولات مهامه، ولا يرى إلا عمولاته.' },
+];
 
 export const CommissionExpenseManagerModal: React.FC = () => {
   const { isOpen, modalType, closeModal } = useModalStore();
@@ -24,6 +31,7 @@ export const CommissionExpenseManagerModal: React.FC = () => {
   const setEmployeeAccountMutation = useSetEmployeeCommissionAccount();
   const resetAllEmployeesMutation = useResetAllEmployeesCommissionAccounts();
   const migrateMutation = useMigrateCommissions();
+  const setSplitMutation = useSetCommissionSplit();
 
   const [selectedGlobalAccountId, setSelectedGlobalAccountId] = useState<number | ''>('');
   const [updatingEmployeeId, setUpdatingEmployeeId] = useState<number | null>(null);
@@ -45,6 +53,14 @@ export const CommissionExpenseManagerModal: React.FC = () => {
   const hasAnyCustomEmployees = useMemo(() => {
     return employees.some((e) => e.custom_account_id !== null && e.custom_account_id > 0);
   }, [employees]);
+
+  // Every account that receives commissions: the default one and those assigned to employees.
+  const commissionAccounts = useMemo(() => {
+    const ids = new Set([Number(config?.assigned_account?.id), ...(config?.employees ?? []).map((e) => Number(e.custom_account_id))]);
+    return (config?.expense_accounts ?? []).filter((acc) =>
+      ids.has(Number(acc.id)) || (acc.metadata && JSON.stringify(acc.metadata).includes('employee_commissions')));
+  }, [config]);
+  const equalSplitIds = config?.equal_split_account_ids;
 
   const hasGlobalChanged = selectedGlobalAccountId !== '' && selectedGlobalAccountId !== assignedAccount?.id;
 
@@ -79,6 +95,13 @@ export const CommissionExpenseManagerModal: React.FC = () => {
         },
       }
     );
+  };
+
+  const handleSplitChange = (accountId: number, split: CommissionSplit) => {
+    setSplitMutation.mutate({ account_id: accountId, split }, {
+      onSuccess: () => toast.success('تم الحفظ بنجاح', 'تم تحديث طريقة توزيع الحساب. القيود المسجلة سابقًا لم تتغير.'),
+      onError: (err: any) => toast.error('خطأ', err?.message || 'فشل تحديث طريقة التوزيع'),
+    });
   };
 
   const handleResetAllToDefault = () => {
@@ -183,6 +206,56 @@ export const CommissionExpenseManagerModal: React.FC = () => {
                 </Button>
               </div>
             </div>
+
+            {/* How each commission account is shared out; not offered while the plugin does not know the setting. */}
+            {equalSplitIds && commissionAccounts.length > 0 && (
+              <div className="rounded-xl border border-border-default bg-bg-surface p-4 shadow-2xs space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-lg bg-status-info-bg text-status-info-text border border-status-info-border">
+                    <Scale size={18} />
+                  </div>
+                  <div>
+                    <h6 className="font-bold text-sm text-text-primary mb-0.5">طريقة توزيع كل حساب عمولات</h6>
+                    <p className="text-xs text-text-secondary mb-0">
+                      تحدد الأنصبة المقترحة عند إقفال الشهر وما يراه الموظف في الحساب.
+                    </p>
+                  </div>
+                </div>
+                {commissionAccounts.map((acc) => {
+                  const current: CommissionSplit = equalSplitIds.includes(Number(acc.id)) ? 'equal' : 'own';
+                  return (
+                    <fieldset key={acc.id} disabled={setSplitMutation.isPending} className="border-t border-border-default pt-3">
+                      <legend className="sr-only">{acc.name}</legend>
+                      <p className="mb-2 text-sm font-bold text-text-primary">
+                        {acc.account_number && <bdi className="text-text-secondary">{acc.account_number}</bdi>} {acc.name}
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {SPLIT_OPTIONS.map((option) => (
+                          <label
+                            key={option.value}
+                            className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 transition-colors ${
+                              current === option.value ? 'border-primary bg-status-info-bg/40' : 'border-border-default hover:bg-bg-surface-hover/50'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name={`commission-split-${acc.id}`}
+                              className="mt-1"
+                              checked={current === option.value}
+                              onChange={() => handleSplitChange(Number(acc.id), option.value)}
+                            />
+                            <span>
+                              <span className="block text-xs font-bold text-text-primary">{option.label}</span>
+                              <span className="block text-xs text-text-secondary">{option.hint}</span>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  );
+                })}
+              </div>
+            )}
 
             {/* ========================================================
                 CARD 2: HISTORIC COMMISSIONS MIGRATION (OR COMPACT STATUS)
