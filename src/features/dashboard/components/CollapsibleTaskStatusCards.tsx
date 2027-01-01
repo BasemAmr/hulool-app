@@ -33,7 +33,7 @@ const CollapsibleTaskStatusCards: React.FC<CollapsibleTaskStatusCardsProps> = ({
         bottom: 0,
         left: 0,
         right: 0,
-        zIndex: isCollapsed ? 999 : 10000,
+        zIndex: isCollapsed ? 30 : 40, // below modals (z-50) and the navbar, or the bar draws over every dialog
         transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
         transform: isCollapsed ? 'translateY(calc(100% - 18px))' : 'translateY(0)',
         backgroundColor: 'var(--token-bg-surface)',

@@ -41,13 +41,13 @@ const BaseModal = ({ isOpen, onClose, title, children, className, titleClassName
       className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm"
       onClick={handleBackdropClick}
     >
-      <div className="flex items-start justify-center p-4">
+      <div className="flex items-start justify-center p-2 sm:p-4">
         <div
-          className={`flex w-full max-w-4xl flex-col rounded-xl border border-border bg-card shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200 ${className || ''}`}
+          className={`flex w-full min-w-0 max-w-4xl flex-col rounded-xl border border-border bg-card shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200 ${className || ''}`}
           onClick={(e) => e.stopPropagation()}
         >
           <header className="border-b border-border bg-background">
-            <div className="flex items-center justify-between px-6 py-4">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
               <h5 className={`text-lg font-semibold tracking-tight text-text-primary ${titleClassName || ''}`}>{title}</h5>
               <button
                 type="button"
@@ -61,7 +61,8 @@ const BaseModal = ({ isOpen, onClose, title, children, className, titleClassName
               <div className="px-6 pb-0">{headerContent}</div>
             )}
           </header>
-          <div className="p-6">{children}</div>
+          {/* overflow-x-auto: a wide table inside scrolls here instead of stretching the dialog past the screen and hiding its right/left edge and buttons */}
+          <div className="min-w-0 overflow-x-auto p-4 sm:p-6">{children}</div>
         </div>
       </div>
     </div>
