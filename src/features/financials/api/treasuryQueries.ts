@@ -335,7 +335,11 @@ export interface CommissionExpenseConfigResponse {
   expense_accounts: TreasuryAccount[];
   stats: CommissionExpenseStats | null;
   employees: EmployeeCommissionAssignment[];
+  /** Accounts split in equal shares and read in full by their employees. Admins only; missing on an older plugin. */
+  equal_split_account_ids?: number[];
 }
+
+export type CommissionSplit = 'equal' | 'own';
 
 export const useCommissionExpenseConfig = () => {
   return useQuery<CommissionExpenseConfigResponse>({
@@ -365,6 +369,21 @@ export const useSetCommissionExpenseAccount = () => {
       queryClient.invalidateQueries({ queryKey: ['commission-expense-config'] });
       queryClient.invalidateQueries({ queryKey: ['treasury-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['coa-tree'] });
+    },
+  });
+};
+
+export const useSetCommissionSplit = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: { account_id: number; split: CommissionSplit }) => {
+      await apiClient.post('/treasury-accounts/set-commission-split', payload);
+    },
+    // Returned, so that the choice stays pending until the new state is shown.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['commission-closing'] });
+      return queryClient.invalidateQueries({ queryKey: ['commission-expense-config'] });
     },
   });
 };
@@ -439,6 +458,8 @@ export interface CommissionClosingEmployee {
   total: number;
   /** The part of `total` that belongs to earlier months. */
   earlier: number;
+  /** What the window starts with, by the way each account is split. Missing on an older plugin. */
+  share?: number;
   /** Salary, a share entered by hand, ...: shown so the same money is not given twice. */
   other_credits?: { date: string; description: string; amount: number }[];
 }
@@ -464,7 +485,7 @@ export interface CommissionClosingPreview {
   start_month: string;
   employees: CommissionClosingEmployee[];
   total: number;
-  accounts?: { account_id: number; name: string; amount: number; balance: number; already_cleared: number }[];
+  accounts?: { account_id: number; name: string; amount: number; balance: number; already_cleared: number; split?: CommissionSplit }[];
   credited?: CreditedCommissions[];
   already_credited: { count: number; amount: number };
   closings: CommissionClosingRecord[];

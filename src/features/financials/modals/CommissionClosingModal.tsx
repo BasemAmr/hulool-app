@@ -33,10 +33,11 @@ export const CommissionClosingModal: React.FC = () => {
   const moveMutation = useMoveCommissions();
   const undoMoveMutation = useUndoCommissionMove();
 
-  // Each employee starts with his own commissions; the admin edits after deducting shared expenses.
+  // Each employee starts with an equal share or his own commissions, as set for the account; the admin edits
+  // after deducting shared expenses.
   useEffect(() => {
     if (!data) return;
-    setShares(Object.fromEntries(data.employees.map((e) => [e.employee_id, String(Math.max(0, e.total))])));
+    setShares(Object.fromEntries(data.employees.map((e) => [e.employee_id, String(e.share ?? Math.max(0, e.total))])));
     setPicked([]);
   }, [data]);
 
@@ -48,7 +49,9 @@ export const CommissionClosingModal: React.FC = () => {
   const cleared = (data?.accounts ?? []).filter((a) => a.already_cleared > 0);
   const shareOf = (id: number) => Number(shares[id] || 0);
   const sharesTotal = round(employees.reduce((sum, e) => sum + shareOf(e.employee_id), 0));
-  const remaining = round((data?.total ?? 0) - sharesTotal);
+  // What already left the accounts by hand was given before, so it is not there to share out.
+  const payable = round((data?.total ?? 0) - cleared.reduce((sum, a) => sum + a.already_cleared, 0));
+  const remaining = round(payable - sharesTotal);
   const invalid = employees.some((e) => !(shareOf(e.employee_id) >= 0)) || (sharesTotal > 0 && remaining < 0);
 
   const handleClose = () => {
@@ -197,6 +200,11 @@ export const CommissionClosingModal: React.FC = () => {
                 </tr>
               </tfoot>
             </table>
+            {(data?.accounts ?? []).filter((a) => a.split).map((a) => (
+              <p key={a.account_id} className="text-xs text-text-secondary">
+                «{a.name}»: {a.split === 'equal' ? 'أنصبة متساوية بين موظفي الحساب' : 'لكل موظف عمولاته فقط'}. يمكنك تعديل الأنصبة قبل الإقفال.
+              </p>
+            ))}
             {cleared.map((a) => (
               <p key={a.account_id} className="text-xs text-text-secondary">
                 سبق إخراج <bdi>{money(a.already_cleared)}</bdi> ر.س من «{a.name}»، فسيُسجل هذا الجزء على حساب التسوية ولن يصبح رصيد
@@ -205,7 +213,7 @@ export const CommissionClosingModal: React.FC = () => {
             ))}
             <div className="flex items-center justify-between gap-3">
               <p className={`text-xs font-semibold ${invalid ? 'text-status-danger-text' : 'text-text-secondary'}`}>
-                {invalid ? 'مجموع الأنصبة أكبر من إجمالي العمولات أو يوجد نصيب غير صالح.' : <>المتبقي للشركة: <bdi>{money(remaining)}</bdi> ر.س</>}
+                {invalid ? 'مجموع الأنصبة أكبر من المتاح للتوزيع أو يوجد نصيب غير صالح.' : <>المتبقي للشركة: <bdi>{money(remaining)}</bdi> ر.س</>}
               </p>
               <Button
                 variant="primary"
