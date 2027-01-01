@@ -19,7 +19,7 @@ export const EmployeeReportsPanel: React.FC = () => {
   const { data, isLoading, error } = useEmployeeReports(cashboxPeriod, bankPeriod, tasksPeriod);
 
   return (
-    <div className="flex flex-col gap-3 h-full overflow-y-auto pr-0.5">
+    <div className="flex flex-col gap-3 md:h-full md:overflow-y-auto pr-0.5">
       {error && (
         <Alert variant="destructive" className="py-2 text-xs">
           <AlertDescription>

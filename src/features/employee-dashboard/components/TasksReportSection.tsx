@@ -1,6 +1,7 @@
 ﻿import React from 'react';
 import { PlusCircle } from 'lucide-react';
 import { PieChartWidget, type PieSegment } from './PieChartWidget';
+import ReportEmptyState from './ReportEmptyState';
 import { Spinner } from '@/shared/ui/shadcn/spinner';
 import { useModalStore } from '@/shared/stores/modalStore';
 import type { TasksReport, ReportPeriod } from '../api/employeeDashboardQueries';
@@ -175,13 +176,21 @@ export const TasksReportSection: React.FC<TasksReportSectionProps> = ({
       {/* 2. Body */}
       <div className="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
         {/* Pie Chart */}
-        <div className="pt-1">
-          <PieChartWidget
-            data={displayChartData}
-            size={135}
-            showLegend={true}
+        {allZero ? (
+          <ReportEmptyState
+            message={filterMode === 'current_month' ? 'لا توجد مهام في هذا الشهر حتى الآن' : 'لا توجد مهام'}
+            period={filterMode}
+            onShowAll={() => onFilterChange('all')}
           />
-        </div>
+        ) : (
+          <div className="pt-1">
+            <PieChartWidget
+              data={displayChartData}
+              size={135}
+              showLegend={true}
+            />
+          </div>
+        )}
 
         {/* Metrics in Light & Dark */}
         <div

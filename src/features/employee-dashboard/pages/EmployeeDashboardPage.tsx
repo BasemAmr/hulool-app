@@ -50,30 +50,27 @@ const EmployeeDashboardPage = () => {
   }
 
   return (
-    <div className="w-full px-2 pb-2" style={{ height: '100vh', overflow: 'visible' }}>
+    // The fixed one-screen height only makes sense for the three side-by-side columns (md and up).
+    // On a phone the panels stack, and the same fixed height split between them cropped every
+    // panel to about a third of a screen: report cards showed only their headers and the
+    // receivables table was squeezed. Below md each panel now takes the height it needs.
+    <div className="w-full px-2 pb-2 md:h-screen md:overflow-visible">
       {/* Main Dashboard Panels - 3 Columns */}
-      <div
-        className="grid grid-cols-1 md:grid-cols-[0.8fr_0.9fr_1.3fr] gap-3"
-        style={{
-          height: 'calc(100vh - 80px)',
-          overflow: 'visible',
-          position: 'relative'
-        }}
-      >
+      <div className="relative grid grid-cols-1 md:grid-cols-[0.8fr_0.9fr_1.3fr] gap-3 md:h-[calc(100vh-80px)] md:overflow-visible">
         {/* Column 1: Reporting Features Panel (Treasury & Tasks Reports) */}
-        <div className="mb-2" style={{ height: '100%', overflow: 'hidden' }}>
+        <div className="mb-2 md:h-full md:overflow-hidden">
           <EmployeeReportsPanel />
         </div>
 
         {/* Column 2: Recent Tasks Column */}
-        <div className="mb-2 flex flex-col gap-2" style={{ height: '100%', overflow: 'visible', position: 'relative', zIndex: 10 }}>
+        <div className="relative z-10 mb-2 flex flex-col gap-2 md:h-full">
           {ledgerData && (
             <RecentTasksPanel tasks={ledgerData.recent_tasks || []} />
           )}
         </div>
 
         {/* Column 3: Recent Receivables Column */}
-        <div className="mb-2" style={{ height: '100%', overflow: 'hidden' }}>
+        <div className="mb-2 md:h-full md:overflow-hidden">
           <RecentClientsReceivablesPanel />
         </div>
       </div>

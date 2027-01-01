@@ -669,9 +669,9 @@ export const TreasuryAccountDetailsPage = () => {
 
             {/* RTL start (right): Inline Filter Fields. Below lg the row stays a single line and
                 scrolls sideways instead of wrapping into a tall column; lg restores the wrap. */}
-            <div className="header-inline-filters flex flex-nowrap items-center gap-2 p-3 lg:flex-wrap lg:justify-end min-w-0 shrink-0 overflow-x-auto lg:overflow-x-visible">
+            <div className="header-inline-filters flex flex-wrap items-center gap-2 p-3 lg:justify-end min-w-0 lg:shrink-0">
               {/* Search */}
-              <div className="relative w-36 shrink-0 lg:w-44 lg:shrink">
+              <div className="relative w-full sm:w-auto sm:flex-1 lg:flex-none lg:w-44">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="text"
@@ -721,7 +721,7 @@ export const TreasuryAccountDetailsPage = () => {
               />
 
               {/* Type Select */}
-              <div className="w-28 shrink-0">
+              <div className="flex-1 min-w-[7rem] lg:flex-none lg:w-28">
                 <Select
                   value={filters.type || ALL_TYPES_VALUE}
                   onValueChange={value => {
@@ -872,13 +872,14 @@ export const TreasuryAccountDetailsPage = () => {
                 phone and used to be clipped); lg keeps them in place with the inline-start
                 divider. The Button is whitespace-nowrap, so the export action never gets squeezed
                 out of the scroll row. */}
-            <div className="flex items-stretch shrink-0 border-t lg:border-t-0 lg:border-s border-border-default overflow-x-auto lg:overflow-x-visible">
+            {/* Phone and tablet: the totals sit in a grid instead of one long row that had to be swiped sideways. */}
+            <div className="grid grid-cols-3 lg:flex lg:items-stretch lg:shrink-0 border-t lg:border-t-0 lg:border-s border-border-default [&>div]:border-b [&>div]:border-b-border-default lg:[&>div]:border-b-0">
               {/* Tone follows money direction on a treasury, where debits are money in -
                   a fixed red debit / green credit would contradict the rows below. */}
               <LedgerStatCell label="اجمالي المدين" value={totalDebits} tone={totalDebits > 0 ? 'credit' : 'debit'} divider />
               <LedgerStatCell label="اجمالي الدائن" value={totalCredits} tone={totalCredits > 0 ? 'debit' : 'credit'} divider />
               <LedgerStatCell label="الرصيد النهائي" value={finalBalance} tone="balance" divider />
-              <div className="flex items-center px-4">
+              <div className="col-span-full flex items-center justify-end px-4 py-2 lg:py-0">
                 <Button
                   variant="outline-primary"
                   size="sm"

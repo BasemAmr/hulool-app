@@ -217,9 +217,59 @@ const RecentClientsReceivablesPanel: React.FC = () => {
     }
   };
 
+  // Same buttons in the desktop table row and in the phone card.
+  const renderInvoiceActions = (invoice: DisplayInvoice) => (
+        <div className="flex items-center justify-start gap-0.5">
+
+          {/* Record Payment */}
+          <button
+            className="inline-flex items-center justify-center rounded p-1 text-text-secondary hover:text-text-primary bg-transparent hover:bg-background transition-colors duration-150 disabled:opacity-40 cursor-pointer"
+            onClick={() => {
+              if (invoice.type === 'payout' || String(invoice.id).startsWith('txn_') || !invoice.task_id) {
+                openModal('unifiedTransaction', {
+                  title: 'سند قبض',
+                  defaultFromCardType: 'client',
+                  defaultFromAccountId: String(invoice.client_id),
+                  defaultFromAccountName: invoice.client_name,
+                  defaultToCardType: 'cashbox',
+                  amount: String(invoice.remaining_amount),
+                  notes: `سداد مستحق: ${invoice.description || 'سند صرف'}`,
+                  lockDirection: false,
+                });
+              } else {
+                openModal('recordPayment', {
+                  invoiceId: Number(invoice.id),
+                  invoice: invoice,
+                  amountDue: invoice.remaining_amount,
+                  clientId: invoice.client_id,
+                  clientName: invoice.client_name,
+                  taskName: invoice.task_name || invoice.description,
+                });
+              }
+            }}
+            disabled={invoice.remaining_amount <= 0}
+            title="تسجيل دفعة / سند قبض"
+          >
+            <CreditCard size={12} />
+          </button>
+
+          {/* Restore */}
+          {invoice.task_id ? (
+            <button
+              className="inline-flex items-center justify-center rounded p-1 text-text-secondary hover:text-text-primary bg-transparent hover:bg-background transition-colors duration-150 disabled:opacity-40 cursor-pointer"
+              onClick={() => handleRestore(invoice.task_id)}
+              disabled={restoreTaskMutation.isPending}
+              title="استرداد المهمة"
+            >
+              <RotateCcw size={12} />
+            </button>
+          ) : null}
+        </div>
+  );
+
   if (isLoading) {
     return (
-      <div className="rounded-lg bg-card shadow-sm h-full flex flex-col">
+      <div className="rounded-lg bg-card shadow-sm md:h-full flex flex-col">
         <div className="px-4 py-3 bg-background flex-shrink-0">
           <h6 className="mb-0 font-semibold text-text-primary text-sm">المستحقات الأخيرة</h6>
         </div>
@@ -236,7 +286,7 @@ const RecentClientsReceivablesPanel: React.FC = () => {
   );
 
   return (
-    <div className="rounded-lg bg-card shadow-sm h-full flex flex-col" dir="rtl">
+    <div className="rounded-lg bg-card shadow-sm md:h-full flex flex-col" dir="rtl">
       {/* Header — reddish accent & subtle background, prominent centered title.
           The Excel button is fused to the header's end (left in RTL), sharing its
           background and border so the two read as one bar. */}
@@ -271,7 +321,7 @@ const RecentClientsReceivablesPanel: React.FC = () => {
       {/* Body - Invoices Table */}
       <div className="flex-1 overflow-hidden">
         {filteredReceivables.length === 0 ? (
-          <div className="flex justify-center items-center h-full">
+          <div className="flex justify-center items-center h-full py-8">
             <div className="text-center">
               <p className="text-text-primary mb-0 text-sm">
                 لا يوجد مستحقات
@@ -279,7 +329,56 @@ const RecentClientsReceivablesPanel: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="w-full h-full overflow-y-auto overflow-x-hidden">
+          <>
+          {/* Phone: one card per row. The 5-column table needs about 370px and left the client name a sliver. */}
+          <ul className="md:hidden divide-y divide-border-default">
+            {filteredReceivables.map((invoice: DisplayInvoice) => (
+              <li key={invoice.id} className="px-3 py-2.5 flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-sm text-text-primary truncate">{invoice.client_name}</span>
+                    <span
+                      className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold"
+                      style={
+                        invoice.type === 'payout'
+                          ? { backgroundColor: 'var(--token-status-danger-bg)', color: 'var(--token-status-danger-text)' }
+                          : { backgroundColor: 'var(--token-bg-surface-muted)', color: 'var(--token-text-secondary)' }
+                      }
+                    >
+                      {transactionTypeLabel(invoice.type)}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-text-secondary line-clamp-2">
+                    {invoice.description || invoice.task_name || 'سند صرف'}
+                  </p>
+                </div>
+                <div className="shrink-0 flex flex-col items-end gap-1">
+                  <span
+                    className="px-2 py-1 rounded-md text-xs font-extrabold tabular-nums whitespace-nowrap"
+                    style={{
+                      backgroundColor: 'var(--token-card-badge-amount-due-bg)',
+                      color: 'var(--token-card-badge-amount-due-text)',
+                    }}
+                  >
+                    {formatCurrency(invoice.remaining_amount)}
+                  </span>
+                  {renderInvoiceActions(invoice)}
+                </div>
+              </li>
+            ))}
+            <li
+              className="px-3 py-2.5 flex items-center justify-between text-xs font-bold"
+              style={{
+                backgroundColor: 'var(--token-card-badge-amount-due-bg)',
+                color: 'var(--token-card-badge-amount-due-text)',
+              }}
+            >
+              <span>اجمالي المبالغ المستحقة</span>
+              <span className="text-sm font-black tabular-nums">{formatCurrency(invoicesData?.total_outstanding ?? 0)}</span>
+            </li>
+          </ul>
+
+          <div className="hidden md:block w-full h-full overflow-y-auto overflow-x-hidden">
             <table className="w-full text-xs mb-0 border-collapse table-fixed font-['Cairo']">
               <colgroup>
                 <col style={{ width: '180px' }} />
@@ -398,52 +497,7 @@ const RecentClientsReceivablesPanel: React.FC = () => {
                         </div>
                       </td>
                       <td className="px-1 py-1.5 text-center" style={{ width: '65px' }}>
-                        <div className="flex items-center justify-start gap-0.5">
-
-                          {/* Record Payment */}
-                          <button
-                            className="inline-flex items-center justify-center rounded p-1 text-text-secondary hover:text-text-primary bg-transparent hover:bg-background transition-colors duration-150 disabled:opacity-40 cursor-pointer"
-                            onClick={() => {
-                              if (invoice.type === 'payout' || String(invoice.id).startsWith('txn_') || !invoice.task_id) {
-                                openModal('unifiedTransaction', {
-                                  title: 'سند قبض',
-                                  defaultFromCardType: 'client',
-                                  defaultFromAccountId: String(invoice.client_id),
-                                  defaultFromAccountName: invoice.client_name,
-                                  defaultToCardType: 'cashbox',
-                                  amount: String(invoice.remaining_amount),
-                                  notes: `سداد مستحق: ${invoice.description || 'سند صرف'}`,
-                                  lockDirection: false,
-                                });
-                              } else {
-                                openModal('recordPayment', {
-                                  invoiceId: Number(invoice.id),
-                                  invoice: invoice,
-                                  amountDue: invoice.remaining_amount,
-                                  clientId: invoice.client_id,
-                                  clientName: invoice.client_name,
-                                  taskName: invoice.task_name || invoice.description,
-                                });
-                              }
-                            }}
-                            disabled={invoice.remaining_amount <= 0}
-                            title="تسجيل دفعة / سند قبض"
-                          >
-                            <CreditCard size={12} />
-                          </button>
-
-                          {/* Restore */}
-                          {invoice.task_id ? (
-                            <button
-                              className="inline-flex items-center justify-center rounded p-1 text-text-secondary hover:text-text-primary bg-transparent hover:bg-background transition-colors duration-150 disabled:opacity-40 cursor-pointer"
-                              onClick={() => handleRestore(invoice.task_id)}
-                              disabled={restoreTaskMutation.isPending}
-                              title="استرداد المهمة"
-                            >
-                              <RotateCcw size={12} />
-                            </button>
-                          ) : null}
-                        </div>
+                        {renderInvoiceActions(invoice)}
                       </td>
                     </tr>
                   );
@@ -481,6 +535,7 @@ const RecentClientsReceivablesPanel: React.FC = () => {
               </tfoot>
             </table>
           </div>
+          </>
         )}
       </div>
 

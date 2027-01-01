@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { PieChartWidget, type PieSegment } from './PieChartWidget';
+import ReportEmptyState from './ReportEmptyState';
 import { Spinner } from '@/shared/ui/shadcn/spinner';
 import { useModalStore } from '@/shared/stores/modalStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
@@ -197,13 +198,21 @@ export const TreasurySubReportSection: React.FC<TreasurySubReportSectionProps> =
         )}
 
         {/* Pie Chart with amounts and percentages in legend */}
-        <div className="pt-1">
-          <PieChartWidget
-            data={chartData}
-            size={135}
-            showLegend={true}
+        {allZero ? (
+          <ReportEmptyState
+            message={filterMode === 'current_month' ? 'لا توجد حركات في هذا الشهر حتى الآن' : 'لا توجد حركات على هذا الحساب'}
+            period={filterMode}
+            onShowAll={() => onFilterChange('all')}
           />
-        </div>
+        ) : (
+          <div className="pt-1">
+            <PieChartWidget
+              data={chartData}
+              size={135}
+              showLegend={true}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

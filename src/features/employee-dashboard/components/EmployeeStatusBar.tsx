@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import TaskStatusCards from '@/features/dashboard/components/TaskStatusCards';
 import type { StatusCardKey } from '@/features/dashboard/components/TaskStatusCards';
 import { useEmployeeDashboard } from '../api/employeeDashboardQueries';
@@ -25,13 +27,28 @@ const employeeCardLink = (key: StatusCardKey): string | null => {
 const EmployeeStatusBar = () => {
   const { data, isLoading } = useEmployeeDashboard();
   const stats = data?.task_stats;
+  // Starts collapsed on a phone, where the open bar takes about a quarter of the screen, and open on desktop.
+  const [collapsed, setCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  );
   // No stats after loading means the request failed: say so rather than show zeros as if they were counts.
 
   return (
     <div
-      className="flex-shrink-0 border-t border-border-default bg-bg-surface px-4 pt-3 pb-1 [&>div]:mb-2"
+      className="flex-shrink-0 border-t border-border-default bg-bg-surface"
       dir="rtl"
     >
+      <button
+        type="button"
+        onClick={() => setCollapsed((c) => !c)}
+        aria-expanded={!collapsed}
+        className="flex w-full items-center justify-center gap-1.5 py-1.5 text-xs font-bold text-text-secondary hover:text-text-primary cursor-pointer"
+      >
+        {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        <span>{collapsed ? 'عرض إحصائيات المهام' : 'إخفاء إحصائيات المهام'}</span>
+      </button>
+      {collapsed ? null : (
+      <div className="px-4 pt-1 pb-1 [&>div]:mb-2 max-h-[45vh] overflow-y-auto">
       {!isLoading && !stats ? (
         <p className="text-xs text-text-secondary m-0 pb-2">تعذر تحميل إحصائيات المهام</p>
       ) : (
@@ -48,6 +65,8 @@ const EmployeeStatusBar = () => {
           totalPaidAmount={stats?.paid_amount ?? 0}
           buildLink={employeeCardLink}
         />
+      )}
+      </div>
       )}
     </div>
   );
